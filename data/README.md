@@ -1,35 +1,16 @@
-# Data: common file format (draft for phase 1)
+# Data used in this example
 
-**Status: draft for discussion.** It is derived from what the ISO/TS 18571 example needed and
-still has to be checked against LiDAR point clouds.
+This describes only how the worked example stores its data. It is **not** a proposal for a common
+QSQ data format; that is still open for discussion in the group (see #45).
 
-## Raw data (as delivered by a partner)
+- `raw/reference/<case>.csv`: real-world data (comma.ai commaCarSegments, MIT), original column names
+- `raw/simulation/`: simulation runs, not included (see `raw/simulation/README.md`)
+- `raw/sources.json`: short description of each source
+- `runs/<run>/prepared/`: what the calculator reads, written by the agent (`manifest.json` plus one
+  CSV per case and role on a common time grid)
 
-```
-data/raw/
-├ sources.json           one entry per role: dataset reference or simulation description
-├ reference/<case>.csv   real-world data, any column names
-└ simulation/<case>_runN.csv (+ optional <case>_sent.csv with the commands sent)
-```
+## Questions for the discussion
 
-- Files of the same case share the same case id (file name without `_runN` / `_sent`).
-- Column names, units and time bases may differ between partners. The agent maps them to the
-  contract signals using `candidate_columns` and asks the user when the mapping is ambiguous.
-- `sources.json` describes each source (`DatasetReference` with name, url, license, subset; or
-  `Simulation` with model and setup).
-
-## Prepared data (what a calculator reads)
-
-```
-runs/<run>/prepared/
-├ manifest.json                    grid step, signals, per case: offset, time range, sha256 of raw files
-├ reference/<case>.csv             t_s + contract signal names (SI units)
-└ simulation/<case>.csv            identical t_s vector
-```
-
-## Open points
-
-- Time series vs. point clouds: one file per frame, or one container per case (e.g. for LiDAR)?
-- Mandatory metadata per source (sensor setup, coordinate frame, units, sample rate).
-- Which existing format proposals in `Development/` (`file_structure_proposal_*.md`) this should
-  converge with.
+- What should a common format fix, and what can stay source-specific?
+- Time series vs. point clouds: what works for both?
+- Which metadata per source is needed (sensor setup, frames, units, sample rate)?

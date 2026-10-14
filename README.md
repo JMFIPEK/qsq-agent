@@ -38,7 +38,7 @@ Development/qsq-agent/
 │  ├ report.py                QSQ report (JSON, Markdown, figure)
 │  ├ audit.py                 audit.jsonl
 │  └ cli.py                   one command per tool
-├ data/                       README.md (common format draft), raw/reference, raw/sources.json
+├ data/                       README.md (data of this example), raw/reference, raw/sources.json
 │                             (simulation data not included, see raw/simulation/README.md)
 ├ runs/2026-10-14_comma_vs_sim/   example run, all artifacts except the prepared data
 ├ docs/roadmap.md             next phases and domains
