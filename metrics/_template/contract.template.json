@@ -1,0 +1,190 @@
+{
+  "$comment": "Contract skeleton for a new metric. Copy to metrics/<metric>/contract.json (named .template.json so the registry skips it) and fill in; see metrics/iso18571/contract.json for a complete example.",
+  "id": "<...>",
+  "version": "<...>",
+  "name": "<...>",
+  "goal": "<...>",
+  "concept": {
+    "goal": "<...>",
+    "dataType": "<...>",
+    "signals": "<...>",
+    "preconditions": "<...>",
+    "parameters": "<...>",
+    "status": "<...>",
+    "invocation": "<...>",
+    "alignment_candidates": "<...>"
+  },
+  "implementation": {
+    "package": "<...>",
+    "package_version": "<...>",
+    "source": "<...>",
+    "license": "<...>",
+    "module_sha256": "<...>"
+  },
+  "inputs": {
+    "roles": [
+      "<...>"
+    ],
+    "dataType": "<...>",
+    "file_format": "<...>",
+    "time_column": "<...>",
+    "signals": [
+      {
+        "name": "<...>",
+        "unit": "<...>",
+        "frame": "<...>",
+        "primary": false,
+        "min_sample_rate_hz": 0,
+        "candidate_columns": {
+          "REAL": [
+            "<...>"
+          ],
+          "SIM": [
+            "<...>"
+          ]
+        }
+      }
+    ],
+    "preconditions": {
+      "same_time_grid": "<...>",
+      "uniform_step": "<...>",
+      "finite_values": "<...>",
+      "min_duration_s": 0,
+      "min_overlap_ratio": 0,
+      "alignment": "<...>",
+      "native_domain_note": "<...>"
+    },
+    "parameters": {
+      "grid_step_s": {
+        "default": 0,
+        "range": [
+          0
+        ],
+        "mandatory": false,
+        "note": "<...>"
+      },
+      "k_z": {
+        "default": 0,
+        "allowed": [
+          0
+        ],
+        "mandatory": false
+      },
+      "k_p": {
+        "default": 0,
+        "allowed": [
+          0
+        ],
+        "mandatory": false
+      },
+      "k_m": {
+        "default": 0,
+        "allowed": [
+          0
+        ],
+        "mandatory": false
+      },
+      "eps_m": {
+        "default": 0,
+        "range": [
+          0
+        ],
+        "mandatory": false
+      },
+      "e_s": {
+        "default": 0,
+        "range": [
+          0
+        ],
+        "mandatory": false
+      },
+      "init_min": {
+        "default": 0,
+        "range": [
+          0
+        ],
+        "mandatory": false,
+        "note": "<...>"
+      },
+      "a_0": {
+        "default": 0,
+        "range": [
+          0
+        ],
+        "mandatory": false,
+        "note": "<...>"
+      },
+      "b_0": {
+        "default": 0,
+        "range": [
+          0
+        ],
+        "mandatory": false,
+        "note": "<...>"
+      },
+      "w_z": {
+        "default": 0,
+        "mandatory": false
+      },
+      "w_p": {
+        "default": 0,
+        "mandatory": false
+      },
+      "w_m": {
+        "default": 0,
+        "mandatory": false
+      },
+      "w_s": {
+        "default": 0,
+        "mandatory": false
+      }
+    },
+    "alignment_candidates": [
+      {
+        "$comment": "<...>",
+        "SIM_applied": [
+          "<...>"
+        ],
+        "SIM_commanded": [
+          "<...>"
+        ],
+        "SIM_commanded_time": "<...>",
+        "max_offset_s": 0
+      }
+    ]
+  },
+  "outputs": {
+    "reportedQuantification": "<...>",
+    "unit": "<...>",
+    "valid_range": [
+      0
+    ],
+    "uncertainty": "<...>",
+    "rating_classes": [
+      {
+        "label": "<...>",
+        "lower_exclusive": 0
+      }
+    ],
+    "reproducibility_metadata": [
+      "<...>"
+    ],
+    "status_codes": {
+      "OK": "<...>",
+      "PRECONDITION_FAILED": "<...>",
+      "INVALID_INPUT": "<...>",
+      "NOT_APPLICABLE": "<...>"
+    },
+    "formula": "<...>",
+    "sub_scores": [
+      "<...>"
+    ]
+  },
+  "execution": {
+    "invocation": "<...>",
+    "python_function": "<...>",
+    "deterministic": false,
+    "requires_gate": "<...>"
+  },
+  "skill": "<...>"
+}

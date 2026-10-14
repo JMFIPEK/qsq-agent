@@ -1,0 +1,255 @@
+{
+  "$comment": "Machine-readable contract for one metric calculator, as proposed in asam-qsq-concept issue #46 ('Key requirement: contract per metric calculator'). 'concept' marks whether an item already exists in the QSQ concept (exists) or is a gap (new).",
+  "id": "iso18571-objective-rating",
+  "version": "1.0.0",
+  "name": "ISO/TS 18571 objective rating (corridor, phase, magnitude, slope)",
+  "goal": "HIGHER_IS_BETTER",
+  "concept": {
+    "goal": "exists (QuantifierGoal)",
+    "dataType": "exists (DataType)",
+    "signals": "new",
+    "preconditions": "new",
+    "parameters": "new (generalizes parameterJson)",
+    "status": "new",
+    "invocation": "new",
+    "alignment_candidates": "new"
+  },
+  "implementation": {
+    "package": "objective-rating-metrics",
+    "package_version": "1.3",
+    "source": "https://openvt.eu/validation-metrics/ISO18571",
+    "license": "MIT (Vehicle Safety Institute, TU Graz)",
+    "module_sha256": "38bc1b7a19d0e99b8694234ae32d7204e35952bacd0d800a8e3ecaabf788e888"
+  },
+  "inputs": {
+    "roles": [
+      "REAL",
+      "SIM"
+    ],
+    "dataType": "SEQUENCE_1D",
+    "file_format": "CSV, one file per case and role, identical file names in prepared/reference and prepared/simulation",
+    "time_column": "t_s",
+    "signals": [
+      {
+        "name": "accel_long_mps2",
+        "unit": "m/s^2",
+        "frame": "vehicle x (longitudinal), flat-road equivalent",
+        "primary": true,
+        "min_sample_rate_hz": 50,
+        "candidate_columns": {
+          "REAL": [
+            "a_real",
+            "accel_long",
+            "ax",
+            "a_x",
+            "a_imu",
+            "a_wheel"
+          ],
+          "SIM": [
+            "local_acceleration.x",
+            "accel_long",
+            "ax",
+            "a_x"
+          ]
+        }
+      },
+      {
+        "name": "speed_mps",
+        "unit": "m/s",
+        "frame": "vehicle x (longitudinal)",
+        "primary": false,
+        "min_sample_rate_hz": 10,
+        "candidate_columns": {
+          "REAL": [
+            "speed_mps",
+            "v_mps",
+            "vEgo",
+            "speed"
+          ],
+          "SIM": [
+            "speed_mps",
+            "local_velocity.x",
+            "v_mps",
+            "speed"
+          ]
+        }
+      }
+    ],
+    "preconditions": {
+      "same_time_grid": "reference and simulation share the identical t_s vector (same start, end, step)",
+      "uniform_step": "constant time step, max deviation 1e-9 s",
+      "finite_values": "no NaN or inf in any signal",
+      "min_duration_s": 5.0,
+      "min_overlap_ratio": 0.9,
+      "alignment": "time zero = first command sample in both roles; alignment must NOT use the output signals, otherwise the phase score is biased",
+      "native_domain_note": "ISO/TS 18571 was designed for crash signals at 10 kHz. Its shift window (20 % of N) and DTW window (10 % of N) are relative to signal length, and the slope error is a ratio, so the rating is defined on any uniform grid. Using 100 Hz vehicle-dynamics signals is a documented deviation that requires approval."
+    },
+    "parameters": {
+      "grid_step_s": {
+        "default": 0.01,
+        "range": [
+          0.0001,
+          0.05
+        ],
+        "mandatory": true,
+        "note": "common resampling step; dt for the slope derivative"
+      },
+      "k_z": {
+        "default": 2,
+        "allowed": [
+          1,
+          2,
+          3
+        ],
+        "mandatory": false
+      },
+      "k_p": {
+        "default": 1,
+        "allowed": [
+          1,
+          2,
+          3
+        ],
+        "mandatory": false
+      },
+      "k_m": {
+        "default": 1,
+        "allowed": [
+          1,
+          2,
+          3
+        ],
+        "mandatory": false
+      },
+      "eps_m": {
+        "default": 0.5,
+        "range": [
+          0.0,
+          1.0
+        ],
+        "mandatory": false
+      },
+      "e_s": {
+        "default": 2.0,
+        "range": [
+          0.0,
+          10.0
+        ],
+        "mandatory": false
+      },
+      "init_min": {
+        "default": 0.8,
+        "range": [
+          0.5,
+          1.0
+        ],
+        "mandatory": false,
+        "note": "max allowed phase shift = 1 - init_min of the signal length"
+      },
+      "a_0": {
+        "default": 0.05,
+        "range": [
+          0.0,
+          1.0
+        ],
+        "mandatory": false,
+        "note": "inner corridor half width, relative to max |reference|"
+      },
+      "b_0": {
+        "default": 0.5,
+        "range": [
+          0.0,
+          1.0
+        ],
+        "mandatory": false,
+        "note": "outer corridor half width, relative to max |reference|"
+      },
+      "w_z": {
+        "default": 0.4,
+        "mandatory": false
+      },
+      "w_p": {
+        "default": 0.2,
+        "mandatory": false
+      },
+      "w_m": {
+        "default": 0.2,
+        "mandatory": false
+      },
+      "w_s": {
+        "default": 0.2,
+        "mandatory": false
+      }
+    },
+    "alignment_candidates": [
+      {
+        "$comment": "input-side alignment: match what the simulation applied against what was sent; pairs are (positive, negative) channels",
+        "SIM_applied": [
+          "vehicle_control_attributes.throttle",
+          "vehicle_control_attributes.brake"
+        ],
+        "SIM_commanded": [
+          "throttle_sent",
+          "brake_sent"
+        ],
+        "SIM_commanded_time": "t_s",
+        "max_offset_s": 2.0
+      }
+    ]
+  },
+  "outputs": {
+    "reportedQuantification": "overall rating R per case and signal, plus sub-scores Z (corridor), E_P (phase), E_M (magnitude), E_S (slope)",
+    "unit": "-",
+    "valid_range": [
+      0.0,
+      1.0
+    ],
+    "uncertainty": "not provided by ISO/TS 18571 (spread over cases is reported instead)",
+    "rating_classes": [
+      {
+        "label": "excellent",
+        "lower_exclusive": 0.94
+      },
+      {
+        "label": "good",
+        "lower_exclusive": 0.8
+      },
+      {
+        "label": "fair",
+        "lower_exclusive": 0.58
+      },
+      {
+        "label": "poor",
+        "lower_exclusive": -1.0
+      }
+    ],
+    "reproducibility_metadata": [
+      "input file sha256",
+      "parameters used",
+      "package and version",
+      "module sha256",
+      "python version",
+      "platform"
+    ],
+    "status_codes": {
+      "OK": "rating computed",
+      "PRECONDITION_FAILED": "a contract precondition is violated, no rating",
+      "INVALID_INPUT": "file missing, unreadable or signal column missing",
+      "NOT_APPLICABLE": "signal not requested or not present in either role"
+    },
+    "formula": "R = 0.4 Z + 0.2 E_P + 0.2 E_M + 0.2 E_S (Z corridor, E_P phase, E_M magnitude, E_S slope)",
+    "sub_scores": [
+      "Z",
+      "E_P",
+      "E_M",
+      "E_S"
+    ]
+  },
+  "execution": {
+    "invocation": "python -m qsq_core.cli run --run <run_dir>",
+    "python_function": "metrics/iso18571/calculator.py:run_calculator",
+    "deterministic": true,
+    "requires_gate": "preparation"
+  },
+  "skill": "metrics/iso18571/SKILL.md"
+}

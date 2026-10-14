@@ -1,0 +1,152 @@
+{
+  "metric": "iso18571-objective-rating",
+  "contract_version": "1.0.0",
+  "goal": "HIGHER_IS_BETTER",
+  "rows": [
+    {
+      "case": "0a7f2b1e_a2fd543d25_5_0",
+      "signal": "accel_long_mps2",
+      "status": "OK",
+      "R": 0.7227,
+      "Z": 0.8258,
+      "E_P": 0.9627,
+      "E_M": 0.7235,
+      "E_S": 0.2755,
+      "phase_shift_s": 0.2,
+      "class": "fair"
+    },
+    {
+      "case": "0a7f2b1e_a2fd543d25_5_0",
+      "signal": "speed_mps",
+      "status": "OK",
+      "R": 0.5777,
+      "Z": 0.4305,
+      "E_P": 0.8752,
+      "E_M": 0.4292,
+      "E_S": 0.7229,
+      "phase_shift_s": 0.67,
+      "class": "poor"
+    },
+    {
+      "case": "17e1d36a_de72cdeadd_4_0",
+      "signal": "accel_long_mps2",
+      "status": "OK",
+      "R": 0.7623,
+      "Z": 0.8249,
+      "E_P": 0.9947,
+      "E_M": 0.5913,
+      "E_S": 0.5755,
+      "phase_shift_s": 0.04,
+      "class": "fair"
+    },
+    {
+      "case": "17e1d36a_de72cdeadd_4_0",
+      "signal": "speed_mps",
+      "status": "OK",
+      "R": 0.4409,
+      "Z": 0.4122,
+      "E_P": 0.0011,
+      "E_M": 0.7376,
+      "E_S": 0.6414,
+      "phase_shift_s": 7.49,
+      "class": "poor"
+    },
+    {
+      "case": "22901377_1755344842_2_0",
+      "signal": "accel_long_mps2",
+      "status": "OK",
+      "R": 0.6031,
+      "Z": 0.6785,
+      "E_P": 0.9506,
+      "E_M": 0.1962,
+      "E_S": 0.5117,
+      "phase_shift_s": 0.29,
+      "class": "fair"
+    },
+    {
+      "case": "22901377_1755344842_2_0",
+      "signal": "speed_mps",
+      "status": "OK",
+      "R": 0.5086,
+      "Z": 0.2869,
+      "E_P": 0.799,
+      "E_M": 0.4981,
+      "E_S": 0.672,
+      "phase_shift_s": 1.18,
+      "class": "poor"
+    },
+    {
+      "case": "ed5922e0_721b6e4d43_4_0",
+      "signal": "accel_long_mps2",
+      "status": "OK",
+      "R": 0.7479,
+      "Z": 0.8214,
+      "E_P": 0.9988,
+      "E_M": 0.6131,
+      "E_S": 0.485,
+      "phase_shift_s": 0.01,
+      "class": "fair"
+    },
+    {
+      "case": "ed5922e0_721b6e4d43_4_0",
+      "signal": "speed_mps",
+      "status": "OK",
+      "R": 0.4906,
+      "Z": 0.1895,
+      "E_P": 0.9554,
+      "E_M": 0.3963,
+      "E_S": 0.7225,
+      "phase_shift_s": 0.37,
+      "class": "poor"
+    }
+  ],
+  "aggregate": {
+    "accel_long_mps2": {
+      "mean": 0.709,
+      "min": 0.6031,
+      "max": 0.7623,
+      "std": 0.0628,
+      "n": 4,
+      "class": "fair",
+      "primary": true
+    },
+    "speed_mps": {
+      "mean": 0.5045,
+      "min": 0.4409,
+      "max": 0.5777,
+      "std": 0.049,
+      "n": 4,
+      "class": "poor",
+      "primary": false
+    }
+  },
+  "result_sha256": "c1fe1e6db57d1aaf81c06f1f19c3eea3c9819548c30dd2367b8e0d6e8d3183a4",
+  "reproducibility": {
+    "prepared_sha256": "8e1e697e4847cc94a48173d18058051c16ac5917a6303212743f31c4a441b85f",
+    "parameters": {
+      "grid_step_s": 0.01,
+      "k_z": 2,
+      "k_p": 1,
+      "k_m": 1,
+      "eps_m": 0.5,
+      "e_s": 2.0,
+      "init_min": 0.8,
+      "a_0": 0.05,
+      "b_0": 0.5,
+      "w_z": 0.4,
+      "w_p": 0.2,
+      "w_m": 0.2,
+      "w_s": 0.2
+    },
+    "package": "objective-rating-metrics==1.3",
+    "module_sha256": "38bc1b7a19d0e99b8694234ae32d7204e35952bacd0d800a8e3ecaabf788e888",
+    "numpy": "2.5.4",
+    "python": "3.14.7",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "interpretation_notes": [
+    "17e1d36a_de72cdeadd_4_0 / speed_mps: phase score 0.00 from a +7.5 s shift. On slowly varying signals (e.g. speed) the cross-correlation maximum is ill-defined; read E_P with care and look at the other sub-scores.",
+    "22901377_1755344842_2_0 / speed_mps: low corridor score but good slope score, typical for an accumulating offset (drift) rather than wrong dynamics.",
+    "ed5922e0_721b6e4d43_4_0 / speed_mps: low corridor score but good slope score, typical for an accumulating offset (drift) rather than wrong dynamics."
+  ]
+}

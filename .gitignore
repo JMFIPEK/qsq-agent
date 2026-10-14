@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+*.pyc
+runs/demo*
+data/raw_degraded/

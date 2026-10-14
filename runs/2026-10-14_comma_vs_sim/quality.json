@@ -1,0 +1,62 @@
+{
+  "ok": true,
+  "n_error": 0,
+  "n_warn": 5,
+  "n_question": 0,
+  "findings": [
+    {
+      "severity": "info",
+      "case": "0a7f2b1e_a2fd543d25_5_0",
+      "check": "alignment",
+      "message": "simulation log leads the commands by 0.72 s (residual MSE 4.7e-05)"
+    },
+    {
+      "severity": "warn",
+      "case": "0a7f2b1e_a2fd543d25_5_0",
+      "check": "runs",
+      "message": "one simulation run only, repeatability not checked"
+    },
+    {
+      "severity": "info",
+      "case": "17e1d36a_de72cdeadd_4_0",
+      "check": "alignment",
+      "message": "simulation log leads the commands by 0.73 s (residual MSE 5.6e-07)"
+    },
+    {
+      "severity": "warn",
+      "case": "17e1d36a_de72cdeadd_4_0",
+      "check": "runs",
+      "message": "one simulation run only, repeatability not checked"
+    },
+    {
+      "severity": "info",
+      "case": "22901377_1755344842_2_0",
+      "check": "alignment",
+      "message": "simulation log leads the commands by 0.72 s (residual MSE 6.8e-06)"
+    },
+    {
+      "severity": "warn",
+      "case": "22901377_1755344842_2_0",
+      "check": "runs",
+      "message": "one simulation run only, repeatability not checked"
+    },
+    {
+      "severity": "info",
+      "case": "ed5922e0_721b6e4d43_4_0",
+      "check": "alignment",
+      "message": "simulation log leads the commands by 0.73 s (residual MSE 4.6e-06)"
+    },
+    {
+      "severity": "warn",
+      "case": "ed5922e0_721b6e4d43_4_0",
+      "check": "runs",
+      "message": "one simulation run only, repeatability not checked"
+    },
+    {
+      "severity": "deviation",
+      "case": null,
+      "check": "domain",
+      "message": "ISO/TS 18571 native domain is 10 kHz crash signals; this comparison runs on a 100 Hz grid. Ratings are defined (relative windows, ratio-based errors) but not calibrated for this domain."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "preparation": {
+    "decision": "approved",
+    "approver": "Jonas Freyer (demo)",
+    "note": "",
+    "ts": "2026-10-14T13:39:17+0200",
+    "bound_sha256": "8e1e697e4847cc94a48173d18058051c16ac5917a6303212743f31c4a441b85f"
+  },
+  "report": {
+    "decision": "approved",
+    "approver": "Jonas Freyer (demo)",
+    "note": "",
+    "ts": "2026-10-14T13:39:43+0200",
+    "bound_sha256": "9cd96921b30fd8e68baf9542312c01caa9abf86d89021c1c22aef7841bb90b0a"
+  }
+}

@@ -1,0 +1,1 @@
+{"real": "data/raw/reference", "sim": "data/raw/simulation", "metric": "iso18571", "contract": "metrics/iso18571/contract.json"}
