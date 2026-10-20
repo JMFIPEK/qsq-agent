@@ -4,3 +4,4 @@ __pycache__/
 runs/demo*
 data/raw_degraded/
 .claude/skills
+.opencode/skills

@@ -111,8 +111,8 @@ python -m venv .venv
 `python` has the requirements). `.agents/skills/<name>/SKILL.md` registers the skills `qsq`,
 `qsq-accel-error` and `qsq-iso18571` in the harness-neutral location (read e.g. by opencode); each
 stub points to the real skill file. For harnesses that only read their own folder (Claude Code:
-`.claude/skills/`), run `python link_skills.py` once after cloning: it links that folder to
-`.agents/skills/` (junction on Windows, symlink elsewhere; git-ignored), so there is only one
+`.claude/skills/`; opencode: `.opencode/skills/`), run `python link_skills.py` once after cloning:
+it links these folders to `.agents/skills/` (junction on Windows, symlink elsewhere; git-ignored), so there is only one
 copy to maintain. opencode still lists every skill once with the link in place.
 In opencode, skills are loaded by the agent, not typed as `/` commands; `.opencode/commands/`
 adds `/qsq`, `/qsq-accel-error` and `/qsq-iso18571`, which load the matching skill. Then ask for an overview, or invoke a metric skill directly.

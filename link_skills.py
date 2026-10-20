@@ -16,7 +16,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / ".agents" / "skills"
-LINKS = [ROOT / ".claude" / "skills"]          # Claude Code
+LINKS = [
+    ROOT / ".claude" / "skills",                # Claude Code
+    ROOT / ".opencode" / "skills",              # opencode (also reads .agents/skills; listed once either way)
+]
 
 
 def link(dst: Path) -> str:
