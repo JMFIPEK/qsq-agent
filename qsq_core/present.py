@@ -76,15 +76,10 @@ def _fmt(v) -> str:
     return "" if v is None else str(v).replace("|", "/").replace("\n", " ")
 
 
-def render_table(run_dir: Path, spec: dict) -> str:
+def table_block(run_dir: Path, spec: dict) -> dict:
     rows = _table_rows(run_dir, spec)
-    cols = spec["columns"]
-    lines = [f"**{spec.get('title', spec['id'])}**", ""]
-    if not rows:
-        return "\n".join(lines + ["(none)", ""])
-    lines += ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
-    lines += ["| " + " | ".join(_fmt(r.get(c)) for c in cols) + " |" for r in rows]
-    return "\n".join(lines + [""])
+    return {"kind": "table", "title": spec.get("title", spec["id"]), "columns": spec["columns"],
+            "rows": [[_fmt(r.get(c)) for c in spec["columns"]] for r in rows]}
 
 
 # --------------------------------------------------------------------------------------------
@@ -212,11 +207,14 @@ def render_figure(run_dir: Path, spec: dict, contract: dict, out_dir: Path) -> P
 
 
 # --------------------------------------------------------------------------------------------
-# views
+# views: structured blocks, rendered as Markdown (gates, in chat) and into the PDF report
 # --------------------------------------------------------------------------------------------
 
-def render_view(run_dir: str | Path, view: str) -> tuple[str, list[Path]]:
-    """Render one view of the contract's presentation block; returns (markdown, figure paths)."""
+VIEW_TITLES = {"gate_preparation": "Prepared data (gate 1)", "results": "Results"}
+
+
+def build_view(run_dir: str | Path, view: str) -> tuple[str, list[dict]]:
+    """Title and blocks of one view of the contract's presentation block. Renders the figures."""
     run_dir = Path(run_dir)
     plan = _json(run_dir, "plan.json")
     contract = load_contract(plan["contract"])
@@ -225,30 +223,54 @@ def render_view(run_dir: str | Path, view: str) -> tuple[str, list[Path]]:
         raise ValueError(f"contract {contract['id']} defines no presentation for '{view}'")
     out_dir = run_dir / "views"
     out_dir.mkdir(exist_ok=True)
-    head = {"gate_preparation": "Gate 1: prepared data, please review", "results": "Results"}[view]
-    parts = [f"# {head} ({contract['name']})", ""]
+    blocks: list[dict] = []
     if view == "gate_preparation":
         man = _json(run_dir, "prepared/manifest.json")
-        parts += [f"{len(man['cases'])} case(s), grid {man['grid_step_s']} s, {man['n_operations']} operations, "
-                  f"prepared data sha256 `{man['prepared_sha256'][:12]}`", ""]
+        blocks.append({"kind": "text", "text": f"{len(man['cases'])} case(s), grid {man['grid_step_s']} s, "
+                       f"{man['n_operations']} operations, prepared data sha256 {man['prepared_sha256'][:12]}"})
     else:
         res = _json(run_dir, "results.json")
-        parts += [f"Calculator `{contract['execution']['python_function']}`, result sha256 `{res['result_sha256'][:12]}`, "
-                  f"goal {contract['goal']}", ""]
-    figures = []
+        blocks.append({"kind": "text", "text": f"Calculator {contract['execution']['python_function']}, "
+                       f"result sha256 {res['result_sha256'][:12]}, goal {contract['goal']}"})
     for f in spec.get("figures", []):
-        p = render_figure(run_dir, f, contract, out_dir)
-        figures.append(p)
-        parts += [f"![{f.get('title', f['id'])}]({p.name})", ""]
+        blocks.append({"kind": "figure", "title": f.get("title", f["id"]), "path": render_figure(run_dir, f, contract, out_dir)})
     for t in spec.get("tables", []):
-        parts.append(render_table(run_dir, t))
+        blocks.append(table_block(run_dir, t))
     if view == "results":
         notes = (_json(run_dir, "results.json") or {}).get("interpretation_notes", [])
         rules = spec.get("interpretation_rules", [])
         if notes or rules:
-            parts += ["**Interpretation**", ""] + [f"- {n}" for n in notes] + [f"- rule: {r}" for r in rules] + [""]
+            blocks.append({"kind": "bullets", "title": "Interpretation",
+                           "items": notes + [f"rule: {r}" for r in rules]})
     if spec.get("question"):
-        parts += [f"> {spec['question']}", ""]
-    md = "\n".join(parts)
-    (out_dir / f"{view}.md").write_text(md, encoding="utf-8")
-    return md, figures
+        blocks.append({"kind": "question", "text": spec["question"]})
+    return f"{VIEW_TITLES[view]}: {contract['name']}", blocks
+
+
+def to_markdown(title: str, blocks: list[dict]) -> str:
+    parts = [f"# {title}", ""]
+    for b in blocks:
+        if b["kind"] == "text":
+            parts += [b["text"], ""]
+        elif b["kind"] == "figure":
+            parts += [f"![{b['title']}]({b['path'].name})", ""]
+        elif b["kind"] == "table":
+            parts += [f"**{b['title']}**", ""]
+            if not b["rows"]:
+                parts += ["(none)", ""]
+                continue
+            parts += ["| " + " | ".join(b["columns"]) + " |", "|" + "---|" * len(b["columns"])]
+            parts += ["| " + " | ".join(r) + " |" for r in b["rows"]] + [""]
+        elif b["kind"] == "bullets":
+            parts += [f"**{b['title']}**", ""] + [f"- {i}" for i in b["items"]] + [""]
+        elif b["kind"] == "question":
+            parts += [f"> {b['text']}", ""]
+    return "\n".join(parts)
+
+
+def render_view(run_dir: str | Path, view: str) -> tuple[str, list[Path]]:
+    """Write <run>/views/<view>.md (shown to the user at a gate); returns (markdown, figure paths)."""
+    title, blocks = build_view(run_dir, view)
+    md = to_markdown(title, blocks)
+    (Path(run_dir) / "views" / f"{view}.md").write_text(md, encoding="utf-8")
+    return md, [b["path"] for b in blocks if b["kind"] == "figure"]

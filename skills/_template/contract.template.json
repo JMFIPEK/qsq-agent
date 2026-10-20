@@ -139,6 +139,13 @@
         "<...>"
       ],
       "question": "<...>"
+    },
+    "report": {
+      "format": "pdf",
+      "sections": [
+        "results",
+        "gate_preparation"
+      ]
     }
   },
   "execution": {

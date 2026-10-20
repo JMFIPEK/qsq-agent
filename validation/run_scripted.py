@@ -1,21 +1,22 @@
-"""One-shot demo of the validation case (for presenting; normally an agent drives the CLI step by step).
+"""Regression check without an agent: replays the validation case with scripted answers.
 
-Rebuilds input/simulation from input/reference, shows the overview, runs the qsq-accel-error metric skill
+Use it after changes to qsq_core or a calculator. Rebuilds input/simulation from input/reference, shows the overview, runs the qsq-accel-error metric skill
 workflow with the answers a user would give, approves both gates as 'demo approver', re-runs the
 calculator to show the result hash is identical, and finally checks the run against the ground
 truth in validation/expected.json.
 
-    python demo.py
+    python validation/run_scripted.py
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 PY = sys.executable
-RUN = "runs/demo_validation"
+RUN = "runs/scripted_validation"
 ANSWERS = {"map_accel_long_mps2_REFERENCE": "a_real", "map_accel_long_mps2_SIMULATION": "ax_g"}
 
 
@@ -28,6 +29,7 @@ def cli(*args, check=True):
 
 
 def main():
+    os.chdir(Path(__file__).resolve().parents[1])
     shutil.rmtree(RUN, ignore_errors=True)
     subprocess.run([PY, "validation/make_case.py"], check=True)
 

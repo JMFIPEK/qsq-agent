@@ -16,12 +16,16 @@ symlink elsewhere). The links are local and not tracked by git. Run it once afte
 | .opencode/skills                  | opencode                                             |
 | <git root>/.hermes/skills         | Hermes (project root = git root; run `hermes skills trust` once) |
 
+It also writes .opencode/commands/<skill>.md for every skill, so /qsq etc. work in opencode
+(opencode loads skills through the agent, not as slash commands).
+
 Start the harness in this folder (Development/qsq-agent), the qsq commands run from here.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -60,6 +64,29 @@ def exclude_locally(pattern: str) -> None:
         p.write_text("\n".join([*lines, pattern]) + "\n", encoding="utf-8")
 
 
+def skill_header(skill_md: Path) -> tuple[str, str] | None:
+    text = skill_md.read_text(encoding="utf-8")
+    name = re.search(r"^name:\s*(\S+)", text, re.M)
+    desc = re.search(r"^description:\s*(.+)$", text, re.M)
+    return (name.group(1), desc.group(1).split(". ")[0].rstrip(".")) if name and desc else None
+
+
+def write_opencode_commands() -> list[str]:
+    out = ROOT / ".opencode" / "commands"
+    out.mkdir(parents=True, exist_ok=True)
+    names = []
+    for skill_md in sorted(SOURCE.glob("*/SKILL.md")):
+        if not (h := skill_header(skill_md)):
+            continue
+        name, desc = h
+        (out / f"{name}.md").write_text(
+            f"---\ndescription: {desc}\n---\n\n"
+            f"Load the skill `{name}` with the skill tool and follow it step by step.\n\n"
+            "Additional input from the user: $ARGUMENTS\n", encoding="utf-8")
+        names.append(name)
+    return names
+
+
 def install_requirements() -> None:
     in_venv = sys.prefix != getattr(sys, "base_prefix", sys.prefix)
     print(f"Installing requirements.txt into {sys.executable}" + ("" if in_venv else " (no venv active)"))
@@ -80,6 +107,7 @@ def main() -> None:
         except ValueError:
             shown = dst.as_posix()
         print(f"{shown} -> skills/: {link(dst)}")
+    print(f".opencode/commands: /{', /'.join(write_opencode_commands())}")
     if top:
         print("Hermes: run `hermes skills trust` once in this repository to load the project skills.")
 

@@ -66,7 +66,9 @@ call is logged to `runs/<run>/audit.jsonl`. Use a new run folder per comparison,
 7. **Results (gate 2)**: run `present --run <run> --view results` and show the user
    `runs/<run>/views/results.md` as it is. If the user approves, run
    `gate --run <run> --gate report --approver "<user>" --yes`, then `report --run <run>` and
-   hand over `qsq_report.md` and `qsq_report.json`.
+   hand over `runs/<run>/qsq_report.pdf` (the report for people: the views of
+   `presentation.report.sections` with figures and tables embedded, decisions, approvals, hashes)
+   and `runs/<run>/qsq_report.json` (machine-readable). Do not write your own summary report.
 
 ## Must not
 

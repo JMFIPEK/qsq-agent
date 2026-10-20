@@ -434,6 +434,14 @@
         "ISO/TS 18571 is calibrated for 10 kHz crash signals; see the domain deviation at gate 1"
       ],
       "question": "Approve these results for the QSQ report? (approve / reject)"
+    },
+    "report": {
+      "format": "pdf",
+      "sections": [
+        "results",
+        "gate_preparation"
+      ],
+      "$comment": "views embedded in qsq_report.pdf, in this order; followed by preparation decisions, approvals and reproducibility. qsq_report.json is always written as well."
     }
   },
   "execution": {

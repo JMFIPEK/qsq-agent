@@ -165,7 +165,7 @@ def main(argv=None) -> int:
         except gates.GateError as e:
             print(f"report refused: {e}")
             return 3
-        print(f"wrote {run}/qsq_report.json, qsq_report.md and the figures in {run}/views/")
+        print(f"wrote {run}/qsq_report.pdf (figures and tables embedded) and {run}/qsq_report.json")
     elif a.cmd == "status":
         for f in ("inspection.json", "plan.json", "quality.json", "prepared/manifest.json", "approvals.json",
                   "results.json", "qsq_report.json"):

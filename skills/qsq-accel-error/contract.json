@@ -9,14 +9,27 @@
     "dependencies": "numpy, pandas"
   },
   "inputs": {
-    "roles": ["REFERENCE", "SIMULATION"],
-    "folders": {"REFERENCE": "input/reference", "SIMULATION": "input/simulation"},
+    "roles": [
+      "REFERENCE",
+      "SIMULATION"
+    ],
+    "folders": {
+      "REFERENCE": "input/reference",
+      "SIMULATION": "input/simulation"
+    },
     "pairing": "one CSV per case and role, paired by file name (without _runN)",
     "dataType": "SEQUENCE_1D",
     "time": {
       "name": "t_s",
       "unit": "s",
-      "candidate_columns": ["t_s", "time_s", "sim_time_s", "time_ms", "time", "timestamp"]
+      "candidate_columns": [
+        "t_s",
+        "time_s",
+        "sim_time_s",
+        "time_ms",
+        "time",
+        "timestamp"
+      ]
     },
     "signals": [
       {
@@ -27,8 +40,19 @@
         "required": true,
         "primary": true,
         "min_sample_rate_hz": 20,
-        "plausible_range": [-12.0, 8.0],
-        "candidate_columns": ["a_real", "ax", "accel_long", "ax_g", "a_imu", "a_wheel", "local_acceleration.x"]
+        "plausible_range": [
+          -12.0,
+          8.0
+        ],
+        "candidate_columns": [
+          "a_real",
+          "ax",
+          "accel_long",
+          "ax_g",
+          "a_imu",
+          "a_wheel",
+          "local_acceleration.x"
+        ]
       },
       {
         "name": "throttle",
@@ -36,8 +60,17 @@
         "unit": "-",
         "required": false,
         "min_sample_rate_hz": 10,
-        "plausible_range": [0.0, 1.0],
-        "candidate_columns": ["throttle", "gas", "gas_pct", "throttle_pct", "vehicle_control_attributes.throttle"]
+        "plausible_range": [
+          0.0,
+          1.0
+        ],
+        "candidate_columns": [
+          "throttle",
+          "gas",
+          "gas_pct",
+          "throttle_pct",
+          "vehicle_control_attributes.throttle"
+        ]
       },
       {
         "name": "brake",
@@ -45,13 +78,23 @@
         "unit": "-",
         "required": false,
         "min_sample_rate_hz": 10,
-        "plausible_range": [0.0, 1.0],
-        "candidate_columns": ["brake", "brake_pct", "vehicle_control_attributes.brake"]
+        "plausible_range": [
+          0.0,
+          1.0
+        ],
+        "candidate_columns": [
+          "brake",
+          "brake_pct",
+          "vehicle_control_attributes.brake"
+        ]
       }
     ],
     "alignment": {
       "method": "reference_command_match",
-      "signals": ["throttle", "brake"],
+      "signals": [
+        "throttle",
+        "brake"
+      ],
       "max_offset_s": 2.0,
       "$comment": "offset from the input commands (throttle - brake) of both roles; never from accel_long_mps2 itself, that would hide a lag of the model"
     },
@@ -62,13 +105,33 @@
     }
   },
   "parameters": {
-    "grid_step_s": {"default": 0.01, "range": [0.001, 0.05], "mandatory": true, "note": "common resampling step"}
+    "grid_step_s": {
+      "default": 0.01,
+      "range": [
+        0.001,
+        0.05
+      ],
+      "mandatory": true,
+      "note": "common resampling step"
+    }
   },
   "outputs": {
     "quantities": [
-      {"id": "rmse", "unit": "m/s^2", "formula": "sqrt(mean((a_sim - a_ref)^2))"},
-      {"id": "bias", "unit": "m/s^2", "formula": "mean(a_sim - a_ref)"},
-      {"id": "max_abs_error", "unit": "m/s^2", "formula": "max(|a_sim - a_ref|)"}
+      {
+        "id": "rmse",
+        "unit": "m/s^2",
+        "formula": "sqrt(mean((a_sim - a_ref)^2))"
+      },
+      {
+        "id": "bias",
+        "unit": "m/s^2",
+        "formula": "mean(a_sim - a_ref)"
+      },
+      {
+        "id": "max_abs_error",
+        "unit": "m/s^2",
+        "formula": "max(|a_sim - a_ref|)"
+      }
     ],
     "aggregation": "per case, plus mean, min and max over cases",
     "rating_classes": null,
@@ -78,36 +141,130 @@
       "PRECONDITION_FAILED": "a precondition is violated, no value",
       "INVALID_INPUT": "file or rated signal missing"
     },
-    "reproducibility_metadata": ["prepared data sha256", "parameters", "calculator sha256", "numpy", "python", "platform"]
+    "reproducibility_metadata": [
+      "prepared data sha256",
+      "parameters",
+      "calculator sha256",
+      "numpy",
+      "python",
+      "platform"
+    ]
   },
   "presentation": {
     "gate_preparation": {
       "figures": [
-        {"id": "prepared_overlay", "kind": "overlay", "signals": ["accel_long_mps2"],
-         "title": "Prepared data: longitudinal acceleration, reference vs simulation"},
-        {"id": "alignment_check", "kind": "overlay", "signals": ["throttle", "brake"],
-         "title": "Input commands after alignment (should lie on top of each other)"}
+        {
+          "id": "prepared_overlay",
+          "kind": "overlay",
+          "signals": [
+            "accel_long_mps2"
+          ],
+          "title": "Prepared data: longitudinal acceleration, reference vs simulation"
+        },
+        {
+          "id": "alignment_check",
+          "kind": "overlay",
+          "signals": [
+            "throttle",
+            "brake"
+          ],
+          "title": "Input commands after alignment (should lie on top of each other)"
+        }
       ],
       "tables": [
-        {"id": "signal_mapping", "title": "Signal mapping and units", "source": "signal_mapping",
-         "columns": ["role", "signal", "column", "raw_unit", "factor", "decided_by"]},
-        {"id": "operations", "title": "All operations applied to the data", "source": "operations",
-         "columns": ["step", "case", "role", "operation", "parameters", "reason", "decided_by"]},
-        {"id": "findings", "title": "Warnings and notes from the quality check", "source": "findings",
-         "filter": {"severity": ["warn", "deviation", "info"]}, "columns": ["severity", "case", "message"]}
+        {
+          "id": "signal_mapping",
+          "title": "Signal mapping and units",
+          "source": "signal_mapping",
+          "columns": [
+            "role",
+            "signal",
+            "column",
+            "raw_unit",
+            "factor",
+            "decided_by"
+          ]
+        },
+        {
+          "id": "operations",
+          "title": "All operations applied to the data",
+          "source": "operations",
+          "columns": [
+            "step",
+            "case",
+            "role",
+            "operation",
+            "parameters",
+            "reason",
+            "decided_by"
+          ]
+        },
+        {
+          "id": "findings",
+          "title": "Warnings and notes from the quality check",
+          "source": "findings",
+          "filter": {
+            "severity": [
+              "warn",
+              "deviation",
+              "info"
+            ]
+          },
+          "columns": [
+            "severity",
+            "case",
+            "message"
+          ]
+        }
       ],
       "question": "Approve the prepared data and run the metric? (approve / change)"
     },
     "results": {
       "figures": [
-        {"id": "error_over_time", "kind": "error_over_time", "signal": "accel_long_mps2", "bands": ["rmse"],
-         "annotate": ["rmse", "bias", "max_abs_error"], "title": "Acceleration error over time (simulation - reference)"}
+        {
+          "id": "error_over_time",
+          "kind": "error_over_time",
+          "signal": "accel_long_mps2",
+          "bands": [
+            "rmse"
+          ],
+          "annotate": [
+            "rmse",
+            "bias",
+            "max_abs_error"
+          ],
+          "title": "Acceleration error over time (simulation - reference)"
+        }
       ],
       "tables": [
-        {"id": "per_case", "title": "Per case", "source": "results.rows",
-         "columns": ["case", "signal", "status", "rmse", "bias", "max_abs_error", "t_max_abs_error_s"]},
-        {"id": "summary", "title": "Over all cases", "source": "results.summary",
-         "columns": ["signal", "quantity", "unit", "mean", "min", "max", "n"]}
+        {
+          "id": "per_case",
+          "title": "Per case",
+          "source": "results.rows",
+          "columns": [
+            "case",
+            "signal",
+            "status",
+            "rmse",
+            "bias",
+            "max_abs_error",
+            "t_max_abs_error_s"
+          ]
+        },
+        {
+          "id": "summary",
+          "title": "Over all cases",
+          "source": "results.summary",
+          "columns": [
+            "signal",
+            "quantity",
+            "unit",
+            "mean",
+            "min",
+            "max",
+            "n"
+          ]
+        }
       ],
       "interpretation_rules": [
         "bias > 0: the simulation accelerates more (or brakes less) than the reference on average",
@@ -115,6 +272,14 @@
         "no pass/fail: thresholds depend on the use case and are not part of this contract"
       ],
       "question": "Approve these results for the QSQ report? (approve / reject)"
+    },
+    "report": {
+      "format": "pdf",
+      "sections": [
+        "results",
+        "gate_preparation"
+      ],
+      "$comment": "views embedded in qsq_report.pdf, in this order; followed by preparation decisions, approvals and reproducibility. qsq_report.json is always written as well."
     }
   },
   "execution": {

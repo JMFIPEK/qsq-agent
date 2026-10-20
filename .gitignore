@@ -2,7 +2,9 @@
 __pycache__/
 *.pyc
 runs/
-# skill links created by setup_agent.py (single source: skills/)
+# created by setup_agent.py (single source: skills/)
 .agents/
 .claude/
-.opencode/skills
+.opencode/
+# local working notes and decision log
+CLAUDE.md
