@@ -1,0 +1,61 @@
+{
+  "$comment": "Ground truth of the validation case. The agent must not read this folder.",
+  "original_source": "data/raw/reference",
+  "cases": {
+    "0a7f2b1e_a2fd543d25_5_0": {
+      "offset_s": 0.86,
+      "original_sha256": "3cb3492eb4c12afb9960ae1805705dcdf6357b9c4877039b323ab33ca577bd0b",
+      "resampling_rmse_m_s2": 0.002427
+    },
+    "ed5922e0_721b6e4d43_4_0": {
+      "offset_s": 0.4,
+      "original_sha256": "e716fae8b3cf85a79f73333b939a1a1d9feaa9f38cda70f841d9d71ce1ee2b60",
+      "resampling_rmse_m_s2": 0.003495
+    }
+  },
+  "mapping": {
+    "accel_long_mps2": {
+      "REFERENCE": "a_real",
+      "SIMULATION": "ax_g"
+    },
+    "throttle": {
+      "REFERENCE": "throttle",
+      "SIMULATION": "gas_pct"
+    },
+    "brake": {
+      "REFERENCE": "brake",
+      "SIMULATION": "brake_pct"
+    }
+  },
+  "units": {
+    "time": {
+      "REFERENCE": "s",
+      "SIMULATION": "ms"
+    },
+    "accel_long_mps2": {
+      "REFERENCE": "m/s^2",
+      "SIMULATION": "g"
+    },
+    "throttle": {
+      "REFERENCE": "-",
+      "SIMULATION": "%"
+    },
+    "brake": {
+      "REFERENCE": "-",
+      "SIMULATION": "%"
+    }
+  },
+  "manipulations": [
+    "simulation log starts earlier (idle samples prepended), offset per case below",
+    "simulation resampled from 100 Hz to 50 Hz",
+    "time in ms with a logger base offset of 52340 ms",
+    "acceleration in g, pedals in %, speed in km/h",
+    "columns renamed; a_imu (m/s^2) kept as a second acceleration candidate"
+  ],
+  "tolerances": {
+    "offset_s": 0.011,
+    "rmse_factor": 1.2,
+    "rmse_abs_m_s2": 0.001,
+    "reference_untouched_m_s2": 1e-05
+  }
+}

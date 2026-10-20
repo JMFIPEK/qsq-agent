@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 from typing import Callable
 
@@ -15,14 +16,23 @@ ROOT = Path(__file__).resolve().parents[1]
 METRICS_DIR = ROOT / "metrics"
 
 
+def _skill_name(skill: Path) -> str | None:
+    if not skill.exists():
+        return None
+    m = re.search(r"^name:\s*(\S+)", skill.read_text(encoding="utf-8"), re.M)
+    return m.group(1) if m else None
+
+
 def list_metrics() -> list[dict]:
     out = []
     for c in sorted(METRICS_DIR.glob("*/contract.json")):
         con = json.loads(c.read_text(encoding="utf-8"))
+        skill = c.parent / "SKILL.md"
         out.append({"metric": c.parent.name, "id": con["id"], "name": con["name"], "version": con["version"],
-                    "dataType": con["inputs"]["dataType"], "signals": [s["name"] for s in con["inputs"]["signals"]],
-                    "contract": c.relative_to(ROOT).as_posix(),
-                    "skill": (c.parent / "SKILL.md").relative_to(ROOT).as_posix()})
+                    "dataType": con["inputs"]["dataType"],
+                    "signals": [s["name"] for s in con["inputs"]["signals"] if s.get("role", "metric") == "metric"],
+                    "contract": c.relative_to(ROOT).as_posix(), "contract_data": con,
+                    "skill": skill.relative_to(ROOT).as_posix(), "skill_name": _skill_name(skill)})
     return out
 
 

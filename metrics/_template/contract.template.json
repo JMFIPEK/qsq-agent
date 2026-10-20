@@ -1,189 +1,150 @@
 {
-  "$comment": "Contract skeleton for a new metric. Copy to metrics/<metric>/contract.json (named .template.json so the registry skips it) and fill in; see metrics/iso18571/contract.json for a complete example.",
+  "$comment": "Contract skeleton for a new metric. Copy to metrics/<metric>/contract.json (named .template.json so the registry skips it) and fill in; see metrics/accel_error/contract.json (simple) and metrics/iso18571/contract.json (rating with sub-scores) for complete examples. Supported by the core: alignment.method reference_command_match | command_log_match | none; presentation table sources operations | decisions | signal_mapping | findings | results.rows | results.summary; figure kinds overlay | error_over_time | rating_subscores. Units: see qsq_core/units.py.",
   "id": "<...>",
   "version": "<...>",
   "name": "<...>",
-  "goal": "<...>",
-  "concept": {
-    "goal": "<...>",
-    "dataType": "<...>",
-    "signals": "<...>",
-    "preconditions": "<...>",
-    "parameters": "<...>",
-    "status": "<...>",
-    "invocation": "<...>",
-    "alignment_candidates": "<...>"
-  },
+  "goal": "<HIGHER_IS_BETTER | LOWER_IS_BETTER>",
   "implementation": {
-    "package": "<...>",
-    "package_version": "<...>",
     "source": "<...>",
-    "license": "<...>",
-    "module_sha256": "<...>"
+    "dependencies": "<...>"
   },
   "inputs": {
     "roles": [
-      "<...>"
+      "REFERENCE",
+      "SIMULATION"
     ],
-    "dataType": "<...>",
-    "file_format": "<...>",
-    "time_column": "<...>",
+    "folders": {
+      "REFERENCE": "<...>",
+      "SIMULATION": "<...>"
+    },
+    "pairing": "<...>",
+    "dataType": "<e.g. SEQUENCE_1D>",
+    "time": {
+      "name": "<...>",
+      "unit": "<...>",
+      "candidate_columns": [
+        "<...>"
+      ]
+    },
     "signals": [
       {
         "name": "<...>",
+        "role": "<...>",
         "unit": "<...>",
         "frame": "<...>",
-        "primary": false,
+        "required": true,
+        "primary": true,
         "min_sample_rate_hz": 0,
-        "candidate_columns": {
-          "REAL": [
-            "<...>"
-          ],
-          "SIM": [
-            "<...>"
-          ]
-        }
+        "plausible_range": [
+          0
+        ],
+        "candidate_columns": [
+          "<...>"
+        ]
       }
     ],
+    "alignment": {
+      "method": "<reference_command_match | command_log_match | none>",
+      "signals": [
+        "<...>"
+      ],
+      "max_offset_s": 0
+    },
     "preconditions": {
       "same_time_grid": "<...>",
-      "uniform_step": "<...>",
       "finite_values": "<...>",
-      "min_duration_s": 0,
-      "min_overlap_ratio": 0,
-      "alignment": "<...>",
-      "native_domain_note": "<...>"
-    },
-    "parameters": {
-      "grid_step_s": {
-        "default": 0,
-        "range": [
-          0
-        ],
-        "mandatory": false,
-        "note": "<...>"
-      },
-      "k_z": {
-        "default": 0,
-        "allowed": [
-          0
-        ],
-        "mandatory": false
-      },
-      "k_p": {
-        "default": 0,
-        "allowed": [
-          0
-        ],
-        "mandatory": false
-      },
-      "k_m": {
-        "default": 0,
-        "allowed": [
-          0
-        ],
-        "mandatory": false
-      },
-      "eps_m": {
-        "default": 0,
-        "range": [
-          0
-        ],
-        "mandatory": false
-      },
-      "e_s": {
-        "default": 0,
-        "range": [
-          0
-        ],
-        "mandatory": false
-      },
-      "init_min": {
-        "default": 0,
-        "range": [
-          0
-        ],
-        "mandatory": false,
-        "note": "<...>"
-      },
-      "a_0": {
-        "default": 0,
-        "range": [
-          0
-        ],
-        "mandatory": false,
-        "note": "<...>"
-      },
-      "b_0": {
-        "default": 0,
-        "range": [
-          0
-        ],
-        "mandatory": false,
-        "note": "<...>"
-      },
-      "w_z": {
-        "default": 0,
-        "mandatory": false
-      },
-      "w_p": {
-        "default": 0,
-        "mandatory": false
-      },
-      "w_m": {
-        "default": 0,
-        "mandatory": false
-      },
-      "w_s": {
-        "default": 0,
-        "mandatory": false
-      }
-    },
-    "alignment_candidates": [
-      {
-        "$comment": "<...>",
-        "SIM_applied": [
-          "<...>"
-        ],
-        "SIM_commanded": [
-          "<...>"
-        ],
-        "SIM_commanded_time": "<...>",
-        "max_offset_s": 0
-      }
-    ]
+      "min_overlap_s": 0
+    }
+  },
+  "parameters": {
+    "grid_step_s": {
+      "default": 0,
+      "range": [
+        0
+      ],
+      "mandatory": true,
+      "note": "<...>"
+    }
   },
   "outputs": {
-    "reportedQuantification": "<...>",
-    "unit": "<...>",
-    "valid_range": [
-      0
-    ],
-    "uncertainty": "<...>",
-    "rating_classes": [
+    "quantities": [
       {
-        "label": "<...>",
-        "lower_exclusive": 0
+        "id": "<...>",
+        "unit": "<...>",
+        "formula": "<...>"
       }
     ],
-    "reproducibility_metadata": [
-      "<...>"
-    ],
+    "aggregation": "<...>",
+    "rating_classes": null,
+    "uncertainty": "<...>",
     "status_codes": {
       "OK": "<...>",
       "PRECONDITION_FAILED": "<...>",
-      "INVALID_INPUT": "<...>",
-      "NOT_APPLICABLE": "<...>"
+      "INVALID_INPUT": "<...>"
     },
-    "formula": "<...>",
-    "sub_scores": [
+    "reproducibility_metadata": [
       "<...>"
     ]
+  },
+  "presentation": {
+    "gate_preparation": {
+      "figures": [
+        {
+          "id": "<...>",
+          "kind": "overlay",
+          "signals": [
+            "<...>"
+          ],
+          "title": "<...>"
+        }
+      ],
+      "tables": [
+        {
+          "id": "<...>",
+          "title": "<...>",
+          "source": "signal_mapping",
+          "columns": [
+            "<...>"
+          ]
+        }
+      ],
+      "question": "<...>"
+    },
+    "results": {
+      "figures": [
+        {
+          "id": "<...>",
+          "kind": "error_over_time",
+          "signal": "<...>",
+          "bands": [
+            "<...>"
+          ],
+          "annotate": [
+            "<...>"
+          ],
+          "title": "<...>"
+        }
+      ],
+      "tables": [
+        {
+          "id": "<...>",
+          "title": "<...>",
+          "source": "results.rows",
+          "columns": [
+            "<...>"
+          ]
+        }
+      ],
+      "interpretation_rules": [
+        "<...>"
+      ],
+      "question": "<...>"
+    }
   },
   "execution": {
     "invocation": "<...>",
     "python_function": "<...>",
-    "deterministic": false,
+    "deterministic": true,
     "requires_gate": "<...>"
   },
   "skill": "<...>"

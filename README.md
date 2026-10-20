@@ -2,108 +2,104 @@
 
 Worked example for the agentic / skill-based wrapper proposed in issue #46. Next steps: see
 [docs/roadmap.md](docs/roadmap.md).
-Layout: an **entry skill**, **one folder per metric** (skill + contract + calculator) and a
-**shared core**. Scope of the MVP on purpose: **one metric** (ISO/TS 18571 objective rating),
-**one signal family** (longitudinal vehicle dynamics), **one comparison** (real vehicle vs
-simulation).
+Layout: a **main skill** (overview), **one folder per metric** (metric skill + contract +
+calculator) and a **shared core**. Two metrics so far: a simple **acceleration error** (RMSE,
+bias, max abs error) and the **ISO/TS 18571** objective rating, both on longitudinal vehicle
+dynamics.
 
 ![Architecture](figures/qsq_agent_mvp_architecture.png)
 
 ## Idea in one paragraph
 
 The agent guides every step, but it never computes a metric value. Calculators are deterministic
-scripts: they read prepared files and return a number. Everything before them (which columns,
-which time axis, how to align, how to resample) involves judgment calls. The agent does this part
-with a small toolbox, **asks the user** when something is
-ambiguous or the data is not good enough, **logs every call**, and stops at a **human approval
-gate** before the calculator runs. A second gate sits before the report. Determinism is claimed
-only for the calculation (same prepared data + parameters give the same result hash), not for the
-preparation, which is made traceable instead.
+scripts: they read prepared files and return numbers. Everything before them (which columns,
+which units, which time axis, how to align, how to resample) involves judgment calls. The agent
+does this part with a small toolbox, **asks the user** when something is ambiguous or the data is
+not good enough, **logs every operation**, and stops at a **human approval gate** before the
+calculator runs. What the user sees at that gate and with the results is **defined in the metric
+contract**, not chosen by the agent. Determinism is claimed only for the calculation (same
+prepared data + parameters give the same result hash), not for the preparation, which is made
+traceable instead.
+
+## Flow
+
+1. **Data**: two input folders, `input/reference/` and `input/simulation/`, one CSV per case and
+   role, paired by file name.
+2. **Main skill `qsq`** (read only): overview of the data (files, time axis, rate, columns,
+   pairing) and of the metric skills, including whether each one is applicable to this data.
+3. **Metric skill**, invoked by the user (e.g. `qsq-accel-error`): steps 1 to 4 (inspect, plan,
+   quality check, prepare), asking or warning the user where needed.
+4. **Gate 1**: the user sees the prepared data and **all operations** applied to it (signal
+   mapping, unit conversions, time shift, resampling, cropping; each with reason and who decided
+   it). Only "approve" lets the calculator run.
+5. **Results (gate 2)**: tables, figure and interpretation notes as defined in the contract; on
+   approval the QSQ report is written.
 
 ## What is in here
 
 ```
 Development/qsq-agent/
-├ SKILL.md                    entry skill: what exists, routing, shared workflow
+├ SKILL.md                    main skill: overview, shared workflow of the metric skills, must-nots
+├ input/                      reference/ and simulation/ (validation case), sources.json
 ├ metrics/
-│  ├ iso18571/
-│  │  ├ SKILL.md              metric skill: domain rules, typical questions
-│  │  ├ contract.json         contract: signals, preconditions, parameters, outputs
-│  │  └ calculator.py         deterministic calculator (TU Graz implementation)
+│  ├ accel_error/             simple error metric: SKILL.md, DESCRIPTION.md, contract.json, calculator.py
+│  ├ iso18571/                ISO/TS 18571 rating: SKILL.md, contract.json, calculator.py
 │  └ _template/               DESCRIPTION.md + contract skeleton for a new metric
 ├ qsq_core/                   shared by all metrics
-│  ├ toolbox.py               inspect, plan, quality check, alignment, prepare
+│  ├ toolbox.py               inspect, plan, quality check, units, alignment, prepare (+ operations log)
+│  ├ units.py                 unit families and unit inference
+│  ├ present.py               views for gate 1 and results, driven by the contract's presentation block
 │  ├ gates.py                 human approval gates, bound to data hashes
 │  ├ metrics.py               metric registry, loads calculators via their contract
-│  ├ report.py                QSQ report (JSON, Markdown, figure)
+│  ├ report.py                QSQ report (JSON, Markdown)
 │  ├ audit.py                 audit.jsonl
 │  └ cli.py                   one command per tool
-├ data/                       README.md (data of this example), raw/reference, raw/sources.json
-│                             (simulation data not included, see raw/simulation/README.md)
-├ runs/2026-10-14_comma_vs_sim/   example run, all artifacts except the prepared data
-├ docs/roadmap.md             next phases and domains
-├ demo.py                     whole flow in one go, plus a degraded-data example
+├ validation/                 ground truth of the validation case + check_run.py (the agent must not read it)
+├ data/                       raw/reference (original comma.ai drives), make_validation_case.py
+├ runs/2026-10-14_comma_vs_sim/   ISO 18571 example run from the kickoff, all artifacts except prepared data
+├ docs/roadmap.md
+├ demo.py                     validation case end to end, plus the check against the ground truth
 └ figures/
 ```
 
 | Part | Role in issue #46 |
 |---|---|
-| Entry `SKILL.md` | Entry point for any harness: lists the metrics (`qsq_core.cli metrics`), routes to the metric skill, defines the shared workflow, gates and what the agent must not do. |
-| `metrics/<metric>/` | **One self-contained unit per metric**, owned by its subgroup: the **contract** (machine-readable inputs, preconditions, parameters with defaults and ranges, outputs, rating classes, status codes, invocation, alignment candidates), the **metric skill** (domain rules) and the **calculator**. |
-| `qsq_core/` | **Shared core**, written once: toolbox, gates, registry, report, audit log, CLI. It contains no metric- or dataset-specific names; those live in the contract and in `data/raw/sources.json`. |
+| `SKILL.md` (main skill) | Entry point for any harness: overview of data and metric skills, the shared workflow, gates and what the agent must not do. |
+| `metrics/<metric>/` | **One self-contained unit per metric**, owned by its subgroup: the **contract** (signals with units, plausible ranges and candidate columns, alignment method, preconditions, parameters, outputs, **presentation**), the **metric skill** (domain rules, typical questions) and the **calculator**. |
+| `qsq_core/` | **Shared core**, written once. It contains no metric- or dataset-specific names; those live in the contract and in `input/sources.json`. |
 
-**Adding a metric:** write the description first (`metrics/_template/DESCRIPTION.md`), then create `metrics/<new>/` with `contract.json` (skeleton in `metrics/_template/contract.template.json`),
-`calculator.py` exposing the function named in `execution.python_function`, and a `SKILL.md`;
-add a row to the table in the entry skill. The core picks it up automatically.
+## The contract's presentation block
 
-## Data
+`presentation.gate_preparation` and `presentation.results` list tables and figures. Each table
+names a data source (`operations`, `signal_mapping`, `findings`, `decisions`, `results.rows`,
+`results.summary`), the columns and an optional filter. Each figure names a kind the core can draw
+(`overlay`, `error_over_time`, `rating_subscores`) and its signals. The results view also carries
+fixed interpretation rules, and both views carry the question the agent asks. `present` writes
+`runs/<run>/views/<view>.md` plus PNGs; the agent shows them as they are.
 
-- **Reference:** comma.ai [commaCarSegments](https://huggingface.co/datasets/commaai/commaCarSegments)
-  (MIT), real Hyundai Ioniq 5 customer drives, raw CAN decoded with opendbc, 4 urban snippets
-  from standstill, 100 Hz.
-- **Simulation:** Ioniq 5 vehicle model replaying the recorded pedal and steering trace
-  (closed-loop pedal replay), own CSV layout, plus the log of the commands sent.
+## Validation case: is the agent doing it right?
 
-The two sides differ the way real data usually does: different column names (`t_s` vs
-`sim_time_s`, `a_real` vs `local_acceleration.x`), three candidate acceleration columns on the
-reference side, and a simulation log that starts about 0.72 s before the first command.
+Built by `data/make_validation_case.py` from two real comma.ai drives (commaCarSegments, MIT, real
+Hyundai Ioniq 5, 100 Hz):
 
-## Metric
+- `input/reference/`: the two drives, unchanged.
+- `input/simulation/`: **the same drives, manipulated on purpose**: log starts 0.86 s / 0.40 s
+  earlier, resampled to 50 Hz, time in ms with a logger base offset, acceleration in g, pedals in
+  %, speed in km/h, columns renamed, and a second acceleration candidate (`a_imu`) kept.
+- `validation/expected.json`: every manipulation, the offsets, the expected mapping and units, and
+  the error that remains even with a perfect preparation (50 Hz back to 100 Hz).
 
-ISO/TS 18571:2024 objective rating, implementation
-[openvt.eu/validation-metrics/ISO18571](https://openvt.eu/validation-metrics/ISO18571)
-(PyPI `objective-rating-metrics==1.3`, MIT, Vehicle Safety Institute TU Graz). The contract pins
-the module's sha256; the calculator checks it before running.
+Because the "simulation" is the reference in disguise, the correct answer is known. After the
+workflow, `python validation/check_run.py runs/<run>` checks mapping, units, offsets, that the
+reference was not touched, and that RMSE and bias stay at the resampling error. Current state:
+**28/28 checks pass**, offsets recovered exactly, RMSE 0.0024 and 0.0035 m/s^2 (pure resampling
+error), bias 0.
 
-R = 0.4 Z (corridor) + 0.2 E_P (phase) + 0.2 E_M (magnitude, DTW) + 0.2 E_S (slope).
-Classes: excellent > 0.94, good > 0.80, fair > 0.58, poor.
-
-**Domain deviation, made explicit:** the library expects 10 kHz crash signals of equal length.
-The agent resamples both sides to a common 100 Hz grid instead (shift window and DTW window are
-relative to signal length and the slope error is a ratio, so the rating is defined; upsampling to
-10 kHz adds no information and makes the DTW step intractable for 30 to 40 s signals). This is
-shown as a `deviation` at gate 1 and written into the report.
-
-## Example result
-
-| Signal | mean R | class | range | n |
-|---|---|---|---|---|
-| longitudinal acceleration (primary) | 0.71 | fair | 0.60 to 0.76 | 4 |
-| speed | 0.50 | poor | 0.44 to 0.58 | 4 |
-
-![Results](figures/example_results_iso18571.png)
-
-Phase scores for acceleration are 0.95 to 1.00 (residual shifts 0.01 to 0.29 s after input-side
-alignment), magnitude is the weak part (peak accelerations from standstill are lower in the
-simulation). The interpretation notes at gate 2 flag two ISO 18571 pitfalls on speed: a phase
-score of 0.00 caused by a 7.5 s cross-correlation shift on a slowly varying signal, and low
-corridor scores with good slope scores, which points to accumulated drift.
+What the agent has to do on its way there: answer two questions with the user (which column is
+the acceleration, on both sides), report four unit conversions and the 50 Hz resampling as
+warnings, find the offsets from the pedal commands, and show all 28 operations at gate 1.
 
 ## Run it
-
-**Note:** the simulation data of the example is not part of this repository yet
-(see `data/raw/simulation/README.md`), so `demo.py` needs your own simulation runs there. The
-results of the original run are in `runs/2026-10-14_comma_vs_sim/`.
 
 ```bash
 python -m venv .venv
@@ -111,43 +107,59 @@ python -m venv .venv
 .venv/Scripts/python demo.py
 ```
 
-Step by step, as an agent (any harness with a shell, pointed at the entry `SKILL.md`) or a human does it:
+Step by step, as an agent (any harness with a shell, pointed at `SKILL.md`) or a human does it:
 
 ```bash
-.venv/Scripts/python -m qsq_core.cli metrics
-.venv/Scripts/python -m qsq_core.cli inspect --run runs/my_run --metric iso18571 --real data/raw/reference --sim data/raw/simulation
+.venv/Scripts/python -m qsq_core.cli overview
+.venv/Scripts/python -m qsq_core.cli inspect --run runs/my_run --metric accel_error
 .venv/Scripts/python -m qsq_core.cli plan    --run runs/my_run
 .venv/Scripts/python -m qsq_core.cli check   --run runs/my_run      # questions / errors / warnings
-.venv/Scripts/python -m qsq_core.cli answer  --run runs/my_run --id map_accel_long_mps2_REAL --value a_real
+.venv/Scripts/python -m qsq_core.cli answer  --run runs/my_run --id map_accel_long_mps2_SIMULATION --value ax_g
 .venv/Scripts/python -m qsq_core.cli prepare --run runs/my_run
+.venv/Scripts/python -m qsq_core.cli present --run runs/my_run --view gate_preparation
 .venv/Scripts/python -m qsq_core.cli gate    --run runs/my_run --gate preparation --approver "Your Name"
 .venv/Scripts/python -m qsq_core.cli run     --run runs/my_run
+.venv/Scripts/python -m qsq_core.cli present --run runs/my_run --view results
 .venv/Scripts/python -m qsq_core.cli gate    --run runs/my_run --gate report --approver "Your Name"
 .venv/Scripts/python -m qsq_core.cli report  --run runs/my_run
+.venv/Scripts/python validation/check_run.py runs/my_run
 ```
 
-The degraded example (`data/make_degraded_example.py`: reference at 10 Hz with a 2 s gap, no
-command log) is blocked at the quality check with three concrete messages instead of producing a
-meaningless number.
+## ISO/TS 18571 example (kickoff, 14.10.2026)
+
+ISO/TS 18571:2024 objective rating, implementation
+[openvt.eu/validation-metrics/ISO18571](https://openvt.eu/validation-metrics/ISO18571)
+(PyPI `objective-rating-metrics==1.3`, MIT, Vehicle Safety Institute TU Graz), 4 urban comma.ai
+drives vs an Ioniq 5 vehicle model replaying the recorded pedal and steering trace. Result:
+longitudinal acceleration mean R = 0.71 (fair), speed 0.50 (poor); see
+`runs/2026-10-14_comma_vs_sim/`. The simulation data is not part of this repository, so the
+example cannot be re-run from here. After the restructuring to the current contract schema, a
+re-run on the original simulation data gave identical ratings for all 8 case/signal pairs.
+
+This metric aligns with a **command log** next to the simulation (`command_log_match`), because
+the closed-loop pedal wrapper changes the pedal values. On the validation case the overview
+reports it as not applicable (no command log, simulation columns not among its candidates).
 
 ## Mapping to the open questions of issue #46
 
-1. *Who prepares the data?* Here: the agent, as a logged, non-deterministic step with a gate.
-   The calculator only checks preconditions (same grid, finite, minimum length) and fails with a
+1. *Who prepares the data?* The agent, as a logged, non-deterministic step with a gate. The
+   calculator only checks preconditions (same grid, finite, minimum overlap) and fails with a
    status code otherwise.
-2. *Is `DataType` enough?* No. The agent needed signal names, units, minimum sample rates and
-   candidate column names per role, which the contract adds on top of `SEQUENCE_1D`.
-3. *Mandatory vs optional:* in this example only `grid_step_s` is mandatory, all ISO parameters
-   have contract defaults.
-4. *Per domain:* this covers vehicle dynamics only; camera, lidar and radar add their own
+2. *Is `DataType` enough?* No. The agent needs signal names, units, plausible ranges, minimum
+   sample rates, candidate column names and the alignment method, which the contract adds on top
+   of `SEQUENCE_1D`.
+3. *Mandatory vs optional:* only `grid_step_s` is mandatory in both contracts.
+4. *Per domain:* this covers vehicle dynamics only; other domains add their own
    `metrics/<metric>/` folders with the same contract skeleton.
-5. *Invocation:* the contract names the calculator function; the core loads it from the metric
-   folder, the CLI wraps it.
+5. *Invocation:* the contract names the calculator function; the core loads it, the CLI wraps it.
+6. *What does the user see?* Defined per metric in the contract (`presentation`), so a subgroup
+   decides it together with the metric.
 
 ## Limits of the MVP
 
 - Rule-based plan proposal; an LLM agent refines it through the skill, there is no built-in LLM call.
-- One metric, one simulation run per case (no repeatability statement), four cases.
-- The results figure in the core is tailored to rating-type metrics (overall R plus sub-scores
-  named in the contract); other metric types may need their own figure.
+- Unit inference relies on the column name suffix (`_g`, `_kph`, `_ms`, `_pct`, ...). Without a
+  suffix it falls back to the plausible range, which cannot tell g from m/s^2 for moderate
+  accelerations. Units as mandatory metadata are an argument for the common format (#45).
+- One simulation run per case (no repeatability statement); the validation case has two cases.
 - The QSQ report schema is a sketch following the concept's class names, not the agreed format.

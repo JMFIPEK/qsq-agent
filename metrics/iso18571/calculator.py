@@ -69,12 +69,13 @@ def run_calculator(run_dir: str | Path) -> dict:
     if module_sha != contract["implementation"]["module_sha256"]:
         raise RuntimeError("ISO 18571 implementation differs from the one named in the contract")
 
+    rated = [s for s in contract["inputs"]["signals"] if s.get("role", "metric") == "metric"]
     rows = []
     prep = run_dir / "prepared"
     for c in json.loads((prep / "manifest.json").read_text(encoding="utf-8"))["cases"]:
         ref = pd.read_csv(prep / "reference" / f"{c['case']}.csv")
         sim = pd.read_csv(prep / "simulation" / f"{c['case']}.csv")
-        for sig in contract["inputs"]["signals"]:
+        for sig in rated:
             name = sig["name"]
             status = check_preconditions(ref, sim, name, pre)
             row = {"case": c["case"], "signal": name, "status": status or "OK"}
@@ -85,14 +86,16 @@ def run_calculator(run_dir: str | Path) -> dict:
             log_event(run_dir, "tool", "iso18571_rate", case=c["case"], signal=name, result=row)
 
     aggregate = {}
-    for sig in contract["inputs"]["signals"]:
+    for sig in rated:
         rs = [r["R"] for r in rows if r["signal"] == sig["name"] and r["status"] == "OK"]
         if rs:
             m = float(np.mean(rs))
             aggregate[sig["name"]] = {"mean": round(m, 4), "min": min(rs), "max": max(rs), "std": round(float(np.std(rs)), 4),
                                       "n": len(rs), "class": rating_class(m, classes), "primary": sig["primary"]}
 
-    result_core = {"rows": rows, "aggregate": aggregate}
+    summary = [{"signal": s, "quantity": "R", "mean": a["mean"], "min": a["min"], "max": a["max"], "n": a["n"],
+                "class": a["class"]} for s, a in aggregate.items()]
+    result_core = {"rows": rows, "aggregate": aggregate, "summary": summary}
     results = {
         "metric": contract["id"], "contract_version": contract["version"], "goal": contract["goal"],
         **result_core,

@@ -1,12 +1,12 @@
 {
-  "REAL": {
+  "REFERENCE": {
     "type": "DatasetReference",
     "name": "comma.ai commaCarSegments (real Hyundai Ioniq 5 drives, raw CAN decoded with opendbc)",
     "url": "https://huggingface.co/datasets/commaai/commaCarSegments",
     "license": "MIT",
     "subsetDescription": "driver-controlled urban snippets from standstill, 100 Hz"
   },
-  "SIM": {
+  "SIMULATION": {
     "type": "Simulation",
     "name": "Simulation, Hyundai Ioniq 5 vehicle model, closed-loop replay of the recorded pedal and steering trace"
   }

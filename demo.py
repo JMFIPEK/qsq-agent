@@ -1,10 +1,11 @@
-"""One-shot demo of the full workflow (for presenting; normally an agent drives the CLI step by step).
+"""One-shot demo of the validation case (for presenting; normally an agent drives the CLI step by step).
 
-Answers the open questions with the values a user gave in the example session and approves both
-gates as 'demo approver'. Then re-runs the calculator to show the result hash is identical, and
-runs the quality check on the degraded example to show the guidance path.
+Rebuilds input/ from data/raw/reference, shows the overview, runs the accel_error metric skill
+workflow with the answers a user would give, approves both gates as 'demo approver', re-runs the
+calculator to show the result hash is identical, and finally checks the run against the ground
+truth in validation/expected.json.
 
-    .venv/Scripts/python demo.py
+    python demo.py
 """
 
 import json
@@ -14,9 +15,8 @@ import sys
 from pathlib import Path
 
 PY = sys.executable
-RUN = "runs/demo"
-DEG = "runs/demo_degraded"
-ANSWERS = {"map_accel_long_mps2_REAL": "a_real", "map_speed_mps_SIM": "speed_mps", "runs": "accept"}
+RUN = "runs/demo_validation"
+ANSWERS = {"map_accel_long_mps2_REFERENCE": "a_real", "map_accel_long_mps2_SIMULATION": "ax_g"}
 
 
 def cli(*args, check=True):
@@ -28,19 +28,19 @@ def cli(*args, check=True):
 
 
 def main():
-    for d in (RUN, DEG):
-        shutil.rmtree(d, ignore_errors=True)
+    shutil.rmtree(RUN, ignore_errors=True)
+    subprocess.run([PY, "data/make_validation_case.py"], check=True)
 
-    cli("metrics")
-    cli("inspect", "--run", RUN, "--metric", "iso18571", "--real", "data/raw/reference", "--sim", "data/raw/simulation")
+    cli("overview")
+    cli("inspect", "--run", RUN, "--metric", "accel_error")
     cli("plan", "--run", RUN)
     cli("check", "--run", RUN)
     for qid, val in ANSWERS.items():
         cli("answer", "--run", RUN, "--id", qid, "--value", val, "--by", "demo user")
     if cli("check", "--run", RUN) != 0:
         sys.exit("quality still not OK")
-    cli("run", "--run", RUN, check=False)          # refused: gate 1 missing
     cli("prepare", "--run", RUN)
+    cli("run", "--run", RUN, check=False)          # refused: gate 1 missing
     cli("gate", "--run", RUN, "--gate", "preparation", "--approver", "demo approver", "--yes")
     cli("run", "--run", RUN)
     first = json.loads(Path(RUN, "results.json").read_text())["result_sha256"]
@@ -50,12 +50,8 @@ def main():
     cli("gate", "--run", RUN, "--gate", "report", "--approver", "demo approver", "--yes")
     cli("report", "--run", RUN)
 
-    print("\n================ degraded data example ================")
-    subprocess.run([PY, "data/make_degraded_example.py"])
-    cli("inspect", "--run", DEG, "--metric", "iso18571", "--real", "data/raw_degraded/reference", "--sim", "data/raw_degraded/simulation")
-    cli("plan", "--run", DEG)
-    cli("check", "--run", DEG)
-    cli("prepare", "--run", DEG)
+    print("\n================ check against the ground truth ================")
+    sys.exit(subprocess.run([PY, "validation/check_run.py", RUN]).returncode)
 
 
 if __name__ == "__main__":

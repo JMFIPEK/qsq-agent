@@ -1,10 +1,11 @@
 """Command line for the QSQ agent MVP. Each subcommand is one tool the agent (or a human) can call.
 
+    python -m qsq_core.cli overview --reference input/reference --simulation input/simulation
     python -m qsq_core.cli metrics
-    python -m qsq_core.cli inspect  --run runs/demo --metric iso18571 --real data/raw/reference --sim data/raw/simulation
+    python -m qsq_core.cli inspect  --run runs/demo --metric accel_error --reference input/reference --simulation input/simulation
     python -m qsq_core.cli plan     --run runs/demo
     python -m qsq_core.cli check    --run runs/demo
-    python -m qsq_core.cli answer   --run runs/demo --id map_accel_long_mps2_REAL --value a_real
+    python -m qsq_core.cli answer   --run runs/demo --id map_accel_long_mps2_SIMULATION --value ax_g
     python -m qsq_core.cli prepare  --run runs/demo
     python -m qsq_core.cli gate     --run runs/demo --gate preparation --approver "Jane Doe"
     python -m qsq_core.cli run      --run runs/demo
@@ -19,7 +20,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import gates, metrics, report, toolbox
+from . import gates, metrics, present, report, toolbox
 
 
 def _ctx(run: str) -> dict:
@@ -27,27 +28,59 @@ def _ctx(run: str) -> dict:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 
+def _add_sources(sp):
+    sp.add_argument("--reference", "--real", dest="reference", default="input/reference")
+    sp.add_argument("--simulation", "--sim", dest="simulation", default="input/simulation")
+
+
+def overview(reference: str, simulation: str) -> int:
+    """Read-only: what data is there and which metric skills can use it."""
+    scan = toolbox.scan_sources(reference, simulation)
+    print("DATA")
+    for role, files in scan["files"].items():
+        folder = reference if role == "REFERENCE" else simulation
+        print(f"  {role} ({folder}): {len(files)} file(s)")
+        for f in files:
+            print(f"    {f['file']:36} {f['kind']:11} rows={f['rows']:6} time={f['time_column']} [{f.get('time_unit_guess', '?')}] "
+                  f"rate={f.get('rate_hz') or 0:6.1f} Hz dur={f.get('duration_s') or 0:6.1f} s")
+            print(f"      columns: {', '.join(f['columns'])}")
+    print("CASES")
+    for name, c in sorted(scan["cases"].items()):
+        state = "paired" if c["REFERENCE"] and c["SIMULATION"] else "no partner"
+        print(f"  {name:36} REFERENCE={len(c['REFERENCE'])} SIMULATION={len(c['SIMULATION'])} "
+              f"command logs={len(c['SIMULATION_commands'])}  {state}")
+    print("METRIC SKILLS")
+    for m in metrics.list_metrics():
+        a = toolbox.applicability(m["contract_data"], scan)
+        state = "applicable" if a["applicable"] else "missing " + "; ".join(a["missing"])
+        print(f"  {m['skill_name'] or m['metric']:20} {m['name']} (v{m['version']}, {m['dataType']}, signals {m['signals']})")
+        print(f"  {'':20} {state}, {a['paired_cases']} paired case(s); skill: {m['skill']}")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="qsq")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("metrics", help="list the available metrics (one folder per metric)")
-    for name in ("inspect", "plan", "check", "answer", "prepare", "gate", "run", "report", "status"):
+    _add_sources(sub.add_parser("overview", help="read-only overview of the input data and applicable metrics"))
+    for name in ("inspect", "plan", "check", "answer", "prepare", "present", "gate", "run", "report", "status"):
         sp = sub.add_parser(name)
         sp.add_argument("--run", required=True, help="run directory")
         if name == "inspect":
-            sp.add_argument("--real", required=True)
-            sp.add_argument("--sim", required=True)
-            sp.add_argument("--metric", default="iso18571", help="folder name under metrics/")
+            _add_sources(sp)
+            sp.add_argument("--metric", required=True, help="folder name under metrics/")
         if name == "plan":
             sp.add_argument("--grid-step", type=float, default=None)
         if name == "answer":
             sp.add_argument("--id", required=True)
             sp.add_argument("--value", required=True)
             sp.add_argument("--by", default="user")
+        if name == "present":
+            sp.add_argument("--view", choices=present.VIEWS, required=True)
         if name == "gate":
             sp.add_argument("--gate", choices=gates.GATES, required=True)
             sp.add_argument("--approver", required=True)
-            sp.add_argument("--yes", action="store_true", help="approve without prompting")
+            sp.add_argument("--yes", action="store_true", help="approve without prompting (only after the user approved)")
             sp.add_argument("--reject", action="store_true")
             sp.add_argument("--note", default="")
     a = ap.parse_args(argv)
@@ -55,22 +88,27 @@ def main(argv=None) -> int:
         for m in metrics.list_metrics():
             print(f"{m['metric']:12} {m['name']}  v{m['version']}  {m['dataType']}  signals={m['signals']}  skill={m['skill']}")
         return 0
+    if a.cmd == "overview":
+        return overview(a.reference, a.simulation)
     run = a.run
     Path(run).mkdir(parents=True, exist_ok=True)
 
     if a.cmd == "inspect":
-        Path(run, "context.json").write_text(json.dumps({"real": a.real, "sim": a.sim, "metric": a.metric,
+        Path(run, "context.json").write_text(json.dumps({"reference": a.reference, "simulation": a.simulation, "metric": a.metric,
                                                          "contract": metrics.contract_path(a.metric)}), encoding="utf-8")
-        out = toolbox.inspect_sources(run, a.real, a.sim)
+        out = toolbox.inspect_sources(run, a.reference, a.simulation)
         for role, files in out["files"].items():
             for f in files:
-                print(f"{role:4} {f['file']:40} {f['kind']:12} rows={f['rows']:6} time={f['time_column']} "
+                print(f"{role:10} {f['file']:36} {f['kind']:11} rows={f['rows']:6} time={f['time_column']} "
                       f"rate={f.get('rate_hz') or 0:6.1f} Hz dur={f.get('duration_s') or 0:6.1f} s")
         print(f"{len(out['cases'])} case ids")
     elif a.cmd == "plan":
         c = _ctx(run)
-        plan = toolbox.propose_plan(run, c["contract"], c["real"], c["sim"], a.grid_step)
-        print(json.dumps({"signals": plan["signals"], "alignment": plan["alignment"]["method"], "grid": plan["grid"],
+        plan = toolbox.propose_plan(run, c["contract"], c["reference"], c["simulation"], a.grid_step)
+        print(json.dumps({"time": {r: f"{t['column']} [{t['unit']}]" for r, t in plan["time"].items()},
+                          "signals": {n: {r: (f"{e[r]['column']} [{e[r]['unit']}]" if e.get(r) else None)
+                                          for r in toolbox.ROLES} for n, e in plan["signals"].items()},
+                          "alignment": plan["alignment"]["method"], "grid": plan["grid"],
                           "open_questions": plan["open_questions"]}, indent=2))
     elif a.cmd == "answer":
         toolbox.answer_question(run, a.id, a.value, a.by)
@@ -78,8 +116,10 @@ def main(argv=None) -> int:
     elif a.cmd == "check":
         q = toolbox.check_quality(run)
         for f in q["findings"]:
-            print(f"[{f['severity']:9}] {f['case'] or 'all':28} {f['check']:15} {f['message']}")
-        print("QUALITY OK" if q["ok"] else "QUALITY NOT OK: resolve errors / answer questions first")
+            print(f"[{f['severity']:9}] {f['case'] or 'all':26} {f['check']:13} {f['message']}")
+            if f["severity"] == "question":
+                print(f"{'':12}id={f['question_id']} options={f['options']} default={f.get('default')}")
+        print("QUALITY OK" if q["ok"] else "QUALITY NOT OK: answer the questions / resolve the errors first")
         return 0 if q["ok"] else 2
     elif a.cmd == "prepare":
         q = json.loads(Path(run, "quality.json").read_text(encoding="utf-8"))
@@ -88,8 +128,12 @@ def main(argv=None) -> int:
             return 2
         m = toolbox.prepare(run)
         for c in m["cases"]:
-            print(f"{c['case']:28} offset {c['offset_s']:.2f} s  {c['samples']} samples  {c['t_start']:.2f}-{c['t_end']:.2f} s")
-        print(f"prepared sha256 {m['prepared_sha256'][:16]}")
+            print(f"{c['case']:28} offset {c['offset_s']:+.2f} s  {c['samples']} samples  {c['t_start']:.2f}-{c['t_end']:.2f} s")
+        print(f"{m['n_operations']} operations, prepared sha256 {m['prepared_sha256'][:16]}")
+    elif a.cmd == "present":
+        md, figs = present.render_view(run, a.view)
+        print(md)
+        print("Figures: " + ", ".join(p.as_posix() for p in figs))
     elif a.cmd == "gate":
         print(gates.gate_summary(run, a.gate))
         if a.reject:
@@ -111,8 +155,9 @@ def main(argv=None) -> int:
         except gates.GateError as e:
             print(f"calculator refused: {e}")
             return 3
-        for s, g in res["aggregate"].items():
-            print(f"{s:18} mean R {g['mean']:.3f} ({g['class']})  min {g['min']:.3f}  max {g['max']:.3f}  n={g['n']}")
+        for s in res["summary"]:
+            extra = f" ({s['class']})" if s.get("class") else ""
+            print(f"{s['signal']:18} {s['quantity']:14} mean {s['mean']:.4g}{extra}  min {s['min']:.4g}  max {s['max']:.4g}  n={s['n']}")
         print(f"result sha256 {res['result_sha256'][:16]}")
     elif a.cmd == "report":
         try:
@@ -120,7 +165,7 @@ def main(argv=None) -> int:
         except gates.GateError as e:
             print(f"report refused: {e}")
             return 3
-        print(f"wrote {run}/qsq_report.json, qsq_report.md and the results figure")
+        print(f"wrote {run}/qsq_report.json, qsq_report.md and the figures in {run}/views/")
     elif a.cmd == "status":
         for f in ("inspection.json", "plan.json", "quality.json", "prepared/manifest.json", "approvals.json",
                   "results.json", "qsq_report.json"):

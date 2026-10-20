@@ -12,7 +12,8 @@
     "parameters": "new (generalizes parameterJson)",
     "status": "new",
     "invocation": "new",
-    "alignment_candidates": "new"
+    "alignment": "new",
+    "presentation": "new"
   },
   "implementation": {
     "package": "objective-rating-metrics",
@@ -23,8 +24,8 @@
   },
   "inputs": {
     "roles": [
-      "REAL",
-      "SIM"
+      "REFERENCE",
+      "SIMULATION"
     ],
     "dataType": "SEQUENCE_1D",
     "file_format": "CSV, one file per case and role, identical file names in prepared/reference and prepared/simulation",
@@ -37,7 +38,7 @@
         "primary": true,
         "min_sample_rate_hz": 50,
         "candidate_columns": {
-          "REAL": [
+          "REFERENCE": [
             "a_real",
             "accel_long",
             "ax",
@@ -45,13 +46,19 @@
             "a_imu",
             "a_wheel"
           ],
-          "SIM": [
+          "SIMULATION": [
             "local_acceleration.x",
             "accel_long",
             "ax",
             "a_x"
           ]
-        }
+        },
+        "role": "metric",
+        "required": true,
+        "plausible_range": [
+          -12.0,
+          8.0
+        ]
       },
       {
         "name": "speed_mps",
@@ -60,17 +67,59 @@
         "primary": false,
         "min_sample_rate_hz": 10,
         "candidate_columns": {
-          "REAL": [
+          "REFERENCE": [
             "speed_mps",
             "v_mps",
             "vEgo",
             "speed"
           ],
-          "SIM": [
+          "SIMULATION": [
             "speed_mps",
             "local_velocity.x",
             "v_mps",
             "speed"
+          ]
+        },
+        "role": "metric",
+        "required": true,
+        "plausible_range": [
+          0.0,
+          70.0
+        ]
+      },
+      {
+        "name": "throttle",
+        "role": "alignment",
+        "unit": "-",
+        "required": false,
+        "plausible_range": [
+          0.0,
+          1.0
+        ],
+        "candidate_columns": {
+          "REFERENCE": [
+            "throttle"
+          ],
+          "SIMULATION": [
+            "vehicle_control_attributes.throttle"
+          ]
+        }
+      },
+      {
+        "name": "brake",
+        "role": "alignment",
+        "unit": "-",
+        "required": false,
+        "plausible_range": [
+          0.0,
+          1.0
+        ],
+        "candidate_columns": {
+          "REFERENCE": [
+            "brake"
+          ],
+          "SIMULATION": [
+            "vehicle_control_attributes.brake"
           ]
         }
       }
@@ -84,118 +133,127 @@
       "alignment": "time zero = first command sample in both roles; alignment must NOT use the output signals, otherwise the phase score is biased",
       "native_domain_note": "ISO/TS 18571 was designed for crash signals at 10 kHz. Its shift window (20 % of N) and DTW window (10 % of N) are relative to signal length, and the slope error is a ratio, so the rating is defined on any uniform grid. Using 100 Hz vehicle-dynamics signals is a documented deviation that requires approval."
     },
-    "parameters": {
-      "grid_step_s": {
-        "default": 0.01,
-        "range": [
-          0.0001,
-          0.05
-        ],
-        "mandatory": true,
-        "note": "common resampling step; dt for the slope derivative"
-      },
-      "k_z": {
-        "default": 2,
-        "allowed": [
-          1,
-          2,
-          3
-        ],
-        "mandatory": false
-      },
-      "k_p": {
-        "default": 1,
-        "allowed": [
-          1,
-          2,
-          3
-        ],
-        "mandatory": false
-      },
-      "k_m": {
-        "default": 1,
-        "allowed": [
-          1,
-          2,
-          3
-        ],
-        "mandatory": false
-      },
-      "eps_m": {
-        "default": 0.5,
-        "range": [
-          0.0,
-          1.0
-        ],
-        "mandatory": false
-      },
-      "e_s": {
-        "default": 2.0,
-        "range": [
-          0.0,
-          10.0
-        ],
-        "mandatory": false
-      },
-      "init_min": {
-        "default": 0.8,
-        "range": [
-          0.5,
-          1.0
-        ],
-        "mandatory": false,
-        "note": "max allowed phase shift = 1 - init_min of the signal length"
-      },
-      "a_0": {
-        "default": 0.05,
-        "range": [
-          0.0,
-          1.0
-        ],
-        "mandatory": false,
-        "note": "inner corridor half width, relative to max |reference|"
-      },
-      "b_0": {
-        "default": 0.5,
-        "range": [
-          0.0,
-          1.0
-        ],
-        "mandatory": false,
-        "note": "outer corridor half width, relative to max |reference|"
-      },
-      "w_z": {
-        "default": 0.4,
-        "mandatory": false
-      },
-      "w_p": {
-        "default": 0.2,
-        "mandatory": false
-      },
-      "w_m": {
-        "default": 0.2,
-        "mandatory": false
-      },
-      "w_s": {
-        "default": 0.2,
-        "mandatory": false
-      }
+    "time": {
+      "name": "t_s",
+      "unit": "s",
+      "candidate_columns": [
+        "t_s",
+        "sim_time_s",
+        "time_s",
+        "time_ms"
+      ]
     },
-    "alignment_candidates": [
-      {
-        "$comment": "input-side alignment: match what the simulation applied against what was sent; pairs are (positive, negative) channels",
-        "SIM_applied": [
-          "vehicle_control_attributes.throttle",
-          "vehicle_control_attributes.brake"
-        ],
-        "SIM_commanded": [
-          "throttle_sent",
-          "brake_sent"
-        ],
-        "SIM_commanded_time": "t_s",
-        "max_offset_s": 2.0
-      }
-    ]
+    "alignment": {
+      "$comment": "input-side alignment: match what the simulation applied against the command log <case>_sent.csv next to the simulation recording (the closed-loop pedal wrapper changes the pedal values, so the reference pedals cannot be used)",
+      "method": "command_log_match",
+      "applied": [
+        "throttle",
+        "brake"
+      ],
+      "log_columns": [
+        "throttle_sent",
+        "brake_sent"
+      ],
+      "log_time": "t_s",
+      "max_offset_s": 2.0
+    }
+  },
+  "parameters": {
+    "grid_step_s": {
+      "default": 0.01,
+      "range": [
+        0.0001,
+        0.05
+      ],
+      "mandatory": true,
+      "note": "common resampling step; dt for the slope derivative"
+    },
+    "k_z": {
+      "default": 2,
+      "allowed": [
+        1,
+        2,
+        3
+      ],
+      "mandatory": false
+    },
+    "k_p": {
+      "default": 1,
+      "allowed": [
+        1,
+        2,
+        3
+      ],
+      "mandatory": false
+    },
+    "k_m": {
+      "default": 1,
+      "allowed": [
+        1,
+        2,
+        3
+      ],
+      "mandatory": false
+    },
+    "eps_m": {
+      "default": 0.5,
+      "range": [
+        0.0,
+        1.0
+      ],
+      "mandatory": false
+    },
+    "e_s": {
+      "default": 2.0,
+      "range": [
+        0.0,
+        10.0
+      ],
+      "mandatory": false
+    },
+    "init_min": {
+      "default": 0.8,
+      "range": [
+        0.5,
+        1.0
+      ],
+      "mandatory": false,
+      "note": "max allowed phase shift = 1 - init_min of the signal length"
+    },
+    "a_0": {
+      "default": 0.05,
+      "range": [
+        0.0,
+        1.0
+      ],
+      "mandatory": false,
+      "note": "inner corridor half width, relative to max |reference|"
+    },
+    "b_0": {
+      "default": 0.5,
+      "range": [
+        0.0,
+        1.0
+      ],
+      "mandatory": false,
+      "note": "outer corridor half width, relative to max |reference|"
+    },
+    "w_z": {
+      "default": 0.4,
+      "mandatory": false
+    },
+    "w_p": {
+      "default": 0.2,
+      "mandatory": false
+    },
+    "w_m": {
+      "default": 0.2,
+      "mandatory": false
+    },
+    "w_s": {
+      "default": 0.2,
+      "mandatory": false
+    }
   },
   "outputs": {
     "reportedQuantification": "overall rating R per case and signal, plus sub-scores Z (corridor), E_P (phase), E_M (magnitude), E_S (slope)",
@@ -243,7 +301,140 @@
       "E_P",
       "E_M",
       "E_S"
+    ],
+    "quantities": [
+      {
+        "id": "R",
+        "unit": "-",
+        "formula": "R = 0.4 Z + 0.2 E_P + 0.2 E_M + 0.2 E_S (Z corridor, E_P phase, E_M magnitude, E_S slope)"
+      },
+      {
+        "id": "Z",
+        "unit": "-"
+      },
+      {
+        "id": "E_P",
+        "unit": "-"
+      },
+      {
+        "id": "E_M",
+        "unit": "-"
+      },
+      {
+        "id": "E_S",
+        "unit": "-"
+      }
     ]
+  },
+  "presentation": {
+    "gate_preparation": {
+      "figures": [
+        {
+          "id": "prepared_overlay",
+          "kind": "overlay",
+          "signals": [
+            "accel_long_mps2",
+            "speed_mps"
+          ],
+          "title": "Prepared data: reference vs simulation"
+        }
+      ],
+      "tables": [
+        {
+          "id": "signal_mapping",
+          "title": "Signal mapping and units",
+          "source": "signal_mapping",
+          "columns": [
+            "role",
+            "signal",
+            "column",
+            "raw_unit",
+            "factor",
+            "decided_by"
+          ]
+        },
+        {
+          "id": "operations",
+          "title": "All operations applied to the data",
+          "source": "operations",
+          "columns": [
+            "step",
+            "case",
+            "role",
+            "operation",
+            "parameters",
+            "reason",
+            "decided_by"
+          ]
+        },
+        {
+          "id": "findings",
+          "title": "Warnings, deviations and notes from the quality check",
+          "source": "findings",
+          "filter": {
+            "severity": [
+              "warn",
+              "deviation",
+              "info"
+            ]
+          },
+          "columns": [
+            "severity",
+            "case",
+            "message"
+          ]
+        }
+      ],
+      "question": "Approve the prepared data and run the metric? (approve / change)"
+    },
+    "results": {
+      "figures": [
+        {
+          "id": "results_iso18571",
+          "kind": "rating_subscores",
+          "signal": "accel_long_mps2",
+          "title": "ISO/TS 18571 rating, longitudinal acceleration"
+        }
+      ],
+      "tables": [
+        {
+          "id": "per_case",
+          "title": "Per case",
+          "source": "results.rows",
+          "columns": [
+            "case",
+            "signal",
+            "status",
+            "R",
+            "Z",
+            "E_P",
+            "E_M",
+            "E_S",
+            "class",
+            "phase_shift_s"
+          ]
+        },
+        {
+          "id": "summary",
+          "title": "Over all cases",
+          "source": "results.summary",
+          "columns": [
+            "signal",
+            "quantity",
+            "mean",
+            "min",
+            "max",
+            "n",
+            "class"
+          ]
+        }
+      ],
+      "interpretation_rules": [
+        "classes: excellent > 0.94, good > 0.80, fair > 0.58, otherwise poor",
+        "ISO/TS 18571 is calibrated for 10 kHz crash signals; see the domain deviation at gate 1"
+      ],
+      "question": "Approve these results for the QSQ report? (approve / reject)"
+    }
   },
   "execution": {
     "invocation": "python -m qsq_core.cli run --run <run_dir>",

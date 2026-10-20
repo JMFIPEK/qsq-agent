@@ -1,64 +1,82 @@
 ---
-name: asam-qsq
-description: Entry point for ASAM QSQ comparisons of simulation data against reference data. Use when the user asks to rate, correlate or validate simulation results against measurements or a reference dataset; routes to the matching metric skill under metrics/.
+name: qsq
+description: Main skill for ASAM QSQ comparisons of simulation data against reference data. Use when the user asks what data is there, which QSQ metrics are available, or wants to rate, correlate or validate simulation results against measurements. Read only; gives an overview and hands over to a metric skill that the user invokes.
 ---
 
-# ASAM QSQ agent (entry skill)
+# ASAM QSQ agent (main skill)
 
 You are the agentic wrapper around deterministic metric calculators (asam-qsq-concept issue #46).
-You guide the user through every step: inspect the data, ask when something is unclear, prepare
-the data, run the calculator, hand over the approval gates and assemble the QSQ report.
+This skill only gives an **overview**; it changes nothing. The comparison itself runs in a
+**metric skill** that the user invokes (for example `qsq-accel-error`).
 **You never compute or edit a metric value yourself.** Only calculators produce numbers.
+
+## Overview (what this skill does)
+
+1. Run, from the repository root (`Development/qsq-agent/`):
+   `python -m qsq_core.cli overview --reference input/reference --simulation input/simulation`
+   (other folders only if the user names them).
+2. Summarize for the user in a few lines:
+   - the files per role (reference, simulation), their time axis, rate, duration and columns
+   - which cases are paired and which are not
+   - the metric skills and whether each one is applicable to this data (and what is missing if not)
+3. End with the question which metric skill to run. Do not start one on your own.
+
+Do not read `validation/` (it holds the ground truth of the validation case).
 
 ## Repository layout
 
-- `metrics/<metric>/` one folder per metric: `SKILL.md` (metric rules), `contract.json`
-  (inputs, preconditions, parameters, outputs), `calculator.py` (deterministic)
-- `qsq_core/` shared tools used by every metric: toolbox (inspect, plan, check, prepare),
-  approval gates, audit log, report, CLI
-- `runs/<run>/` everything of one comparison: plan, quality findings, prepared data,
-  approvals, results, report, `audit.jsonl`
+- `input/reference/`, `input/simulation/`: one CSV per case and role, paired by file name
+- `metrics/<metric>/`: one folder per metric: `SKILL.md` (metric skill), `contract.json` (inputs,
+  preconditions, parameters, outputs, and the `presentation` of what the user sees), `calculator.py`
+- `qsq_core/`: shared tools used by every metric skill: toolbox (inspect, plan, check, prepare),
+  approval gates, views, audit log, report, CLI
+- `runs/<run>/`: everything of one comparison: plan, quality findings, prepared data, operations,
+  approvals, results, views, report, `audit.jsonl`
 
-## Choose the metric
+| Metric skill | Folder | Use for |
+|---|---|---|
+| `qsq-accel-error` | `metrics/accel_error` | longitudinal acceleration time series: RMSE, bias, max abs error |
+| `qsq-iso18571` | `metrics/iso18571` | time series rated with ISO/TS 18571 (needs a simulation command log for alignment) |
 
-Run `python -m qsq_core.cli metrics` to list the available metrics. Pick the one whose signals
-and data type match the user's data, then **read `metrics/<metric>/SKILL.md` before continuing**.
-If none fits, tell the user; do not improvise a metric. If several fit, ask.
+## Workflow of every metric skill
 
-| Metric folder | Use for |
-|---|---|
-| `iso18571` | time series of one signal (e.g. vehicle acceleration, speed) rated with ISO/TS 18571 |
+All tools are subcommands of `python -m qsq_core.cli`, run from `Development/qsq-agent/`. Every
+call is logged to `runs/<run>/audit.jsonl`. Use a new run folder per comparison, e.g.
+`runs/<date>_<metric>`.
 
-## Workflow (same for every metric)
-
-All tools are subcommands of `python -m qsq_core.cli`, run from the repository root. Every call is
-logged to `runs/<run>/audit.jsonl`.
-
-1. `inspect --run runs/<name> --metric <metric> --real <reference dir> --sim <simulation dir>`
-2. `plan --run runs/<name>`: baseline proposal for signal mapping, alignment, grid, plus open
-   questions. Refine `plan.json` if the inspection justifies it and write the reason into
-   `decisions[].rationale`.
-3. `check --run runs/<name>`:
-   - `question`: ask the user all open questions in one message with options and your
-     recommendation; record answers with `answer --id <id> --value <v> --by <name>`
-   - `error`: stop, explain in plain words which data would fix it
-   - `warn` / `deviation`: carry forward, they are shown at gate 1
-4. `prepare --run runs/<name>`
-5. **Gate 1:** show `gate --run runs/<name> --gate preparation --approver "<user>"` and let the
-   user approve (use `--yes` only after the user approved in chat)
-6. `run --run runs/<name>`: loads the calculator named in the contract; deterministic
-7. **Gate 2:** show `gate --run runs/<name> --gate report ...` with the interpretation notes
-8. `report --run runs/<name>`: hand over `qsq_report.md`, `qsq_report.json` and the figure
+1. **Inspect**: `inspect --run <run> --metric <folder> --reference <dir> --simulation <dir>`
+2. **Plan**: `plan --run <run>`: baseline for pairing, time axis, signal mapping, units,
+   alignment, grid, plus open questions. You may refine `plan.json` when the inspection justifies
+   it; set `decided_by` to `agent` and write the reason into the decision's `rationale`.
+3. **Quality check**: `check --run <run>`
+   - `question`: ask the user **all** open questions in one message, with the options and your
+     recommendation. Record each answer with `answer --run <run> --id <id> --value <v> --by <name>`
+     and run `check` again.
+   - `error`: stop, explain in plain words which data would fix it.
+   - `warn`, `deviation`: tell the user briefly; they are shown again at gate 1.
+4. **Prepare**: `prepare --run <run>`
+5. **Gate 1**: run `present --run <run> --view gate_preparation` and show the user the content
+   of `runs/<run>/views/gate_preparation.md` **as it is** (tables and figures; the contract defines
+   them), then ask its question. Only if the user answers with approve / yes / ok, run
+   `gate --run <run> --gate preparation --approver "<user>" --yes`. Any other answer: go back
+   to step 2 with the user's change.
+6. **Calculate**: `run --run <run>` (deterministic; refuses without gate 1)
+7. **Results (gate 2)**: run `present --run <run> --view results` and show the user
+   `runs/<run>/views/results.md` as it is. If the user approves, run
+   `gate --run <run> --gate report --approver "<user>" --yes`, then `report --run <run>` and
+   hand over `qsq_report.md` and `qsq_report.json`.
 
 ## Must not
 
-- Edit files in `prepared/` or `results.json` by hand.
-- Skip a gate or approve on behalf of the user.
+- Compute, round or restate metric values differently from what the calculator wrote.
+- Edit files in `prepared/`, `results.json` or `approvals.json` by hand.
+- Skip a gate or approve on behalf of the user (`--yes` only after the user approved in chat).
 - Change calculator parameters away from the contract defaults unless the user asks; any change
   must be visible in `plan.json`.
+- Read `validation/`.
 
 ## Adding a metric
 
-Create `metrics/<new>/` with `contract.json` (same skeleton as `metrics/iso18571/contract.json`),
-`calculator.py` exposing the function named in `execution.python_function`, and a `SKILL.md`
-with the metric's domain rules. Add a row to the table above.
+Create `metrics/<new>/` with `contract.json` (same skeleton as `metrics/accel_error/contract.json`,
+including `presentation`), `calculator.py` exposing the function named in
+`execution.python_function`, and a `SKILL.md` (metric skill). Add a row to the table above.

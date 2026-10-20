@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 from .audit import log_event, sha256_dir, sha256_file
+from .present import render_view
 
 GATES = ("preparation", "report")
 
@@ -26,34 +27,14 @@ def _target_hash(run_dir: Path, gate: str) -> str:
     return sha256_file(run_dir / "results.json")
 
 
+VIEW_OF_GATE = {"preparation": "gate_preparation", "report": "results"}
+
+
 def gate_summary(run_dir: str | Path, gate: str) -> str:
-    """What the human is asked to approve (printed by the CLI before asking)."""
-    run_dir = Path(run_dir)
-    lines = []
-    if gate == "preparation":
-        plan = json.loads((run_dir / "plan.json").read_text(encoding="utf-8"))
-        q = json.loads((run_dir / "quality.json").read_text(encoding="utf-8"))
-        man = json.loads((run_dir / "prepared" / "manifest.json").read_text(encoding="utf-8"))
-        lines.append("Decisions taken during preparation:")
-        for d in plan["decisions"]:
-            flag = "  [confirm]" if d.get("needs_confirmation") else ""
-            lines.append(f"  - {d['topic']}: {d['choice']}{flag}\n      why: {d['rationale']}")
-        for qid, a in plan["answers"].items():
-            lines.append(f"  - answer {qid}: {a['answer']} (by {a['by']})")
-        lines.append("Data-quality findings (warnings and deviations):")
-        for f in q["findings"]:
-            if f["severity"] in ("warn", "deviation", "error"):
-                lines.append(f"  - [{f['severity']}] {f['case'] or 'all'}: {f['message']}")
-        lines.append(f"Prepared: {len(man['cases'])} cases, grid {man['grid_step_s']} s, "
-                     f"sha256 {man['prepared_sha256'][:12]}")
-    else:
-        res = json.loads((run_dir / "results.json").read_text(encoding="utf-8"))
-        lines.append("Results to be published in the QSQ report:")
-        for s, agg in res["aggregate"].items():
-            lines.append(f"  - {s}: mean R = {agg['mean']:.3f} ({agg['class']}), min {agg['min']:.3f}, max {agg['max']:.3f}")
-        for n in res.get("interpretation_notes", []):
-            lines.append(f"  - note: {n}")
-    return "\n".join(lines)
+    """What the human is asked to approve: the view the metric contract defines for this gate."""
+    md, figures = render_view(run_dir, VIEW_OF_GATE[gate])
+    files = ", ".join(p.as_posix() for p in figures)
+    return md + (f"\nFigures: {files}\n" if figures else "")
 
 
 def approve(run_dir: str | Path, gate: str, approver: str, decision: str = "approved", note: str = "") -> dict:

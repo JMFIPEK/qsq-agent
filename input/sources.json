@@ -1,0 +1,12 @@
+{
+  "REFERENCE": {
+    "type": "DatasetReference",
+    "name": "comma.ai commaCarSegments, real Hyundai Ioniq 5 drives (MIT)",
+    "url": "https://huggingface.co/datasets/commaai/commaCarSegments",
+    "license": "MIT"
+  },
+  "SIMULATION": {
+    "type": "Simulation",
+    "name": "Validation case: the same drives, manipulated on purpose (see data/make_validation_case.py)"
+  }
+}
