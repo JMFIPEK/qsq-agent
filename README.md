@@ -107,6 +107,11 @@ python -m venv .venv
 .venv/Scripts/python demo.py
 ```
 
+**With an agent harness:** start it in `Development/qsq-agent/` (with the venv active, so its
+`python` has the requirements). `.claude/skills/<name>/SKILL.md` registers the skills `qsq`,
+`qsq-accel-error` and `qsq-iso18571` for opencode and Claude Code; each stub points to the real
+skill file. Then ask for an overview, or invoke a metric skill directly.
+
 Step by step, as an agent (any harness with a shell, pointed at `SKILL.md`) or a human does it:
 
 ```bash
