@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 runs/demo*
 data/raw_degraded/
+.claude/skills
