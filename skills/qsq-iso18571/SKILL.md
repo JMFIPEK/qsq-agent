@@ -22,7 +22,9 @@ Signals in the contract: longitudinal acceleration (primary) and speed.
   contract). Aligning by cross-correlating the output signals would remove exactly the lag the
   phase score should see. This metric uses the command log `<case>_sent.csv` next to the
   simulation recording (`command_log_match`), because a closed-loop pedal wrapper changes the
-  pedal values, so the reference pedals cannot be matched directly.
+  pedal values, so the reference pedals cannot be matched directly. Without a command log the
+  toolbox falls back to the pedals of both roles (`reference_command_match`) and warns; tell the
+  user, and ask them to check the alignment figure at gate 1.
 - **Acceleration reference:** prefer a grade-compensated, flat-road equivalent signal when the
   simulation runs on a flat road; raw IMU acceleration contains gravity on slopes, a wheel-speed
   derivative is noisy. Ask the user if several candidates exist.
@@ -37,4 +39,5 @@ Signals in the contract: longitudinal acceleration (primary) and speed.
 ## Typical questions to the user
 
 - Which reference column is the longitudinal acceleration?
-- No command log: are both time axes referenced to the same event (e.g. first command)?
+- No command log and no pedals in both roles: are both time axes referenced to the same event
+  (e.g. first command)? The default is "no", which stops the run; only the user can say "yes".

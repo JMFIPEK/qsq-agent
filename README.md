@@ -22,6 +22,10 @@ traceable instead.
 
 ## Flow
 
+![What happens in one comparison](figures/qsq_agent_flow.png)
+
+The figure is drawn by `python figures/make_flow_figure.py`; update it there when the flow changes.
+
 1. **Data**: two input folders, `input/reference/` and `input/simulation/`, one CSV per case and
    role, paired by file name.
 2. **Main skill `qsq`** (read only): overview of the data (files, time axis, rate, columns,
@@ -31,7 +35,8 @@ traceable instead.
 4. **Gate 1**: the user sees the prepared data and **all operations** applied to it (signal
    mapping, unit conversions, time shift, resampling, cropping; each with reason and who decided
    it). Only "approve" lets the calculator run.
-5. **Results (gate 2)**: tables, figure and interpretation notes as defined in the contract; on
+5. **Results (gate 2)**: tables, figure, descriptive notes from the calculator (scale, local
+   peaks, bias; no pass/fail) and the contract's reading rules; on
    approval the QSQ report is written: `qsq_report.pdf` with figures and tables embedded, plus
    `qsq_report.json` (machine-readable).
 
@@ -46,6 +51,7 @@ Development/qsq-agent/
 │  └ _template/               contract skeleton + DESCRIPTION.md for a new metric (not a skill)
 ├ qsq_core/                   shared by all metrics: toolbox, units, views, gates, registry, report, audit, CLI
 ├ input/                      reference/ and simulation/ (validation case), sources.json
+├ figures/                    make_flow_figure.py and the flow figure of this README
 ├ validation/                 make_case.py, expected.json (ground truth), check_run.py, run_scripted.py;
 │                             the agent must not read it
 ├ setup_agent.py              installs requirements.txt, creates the harness folders (links to skills/)
@@ -129,13 +135,17 @@ python -m qsq_core.cli check   --run runs/my_run      # questions / errors / war
 python -m qsq_core.cli answer  --run runs/my_run --id map_accel_long_mps2_SIMULATION --value ax_g
 python -m qsq_core.cli prepare --run runs/my_run
 python -m qsq_core.cli present --run runs/my_run --view gate_preparation
-python -m qsq_core.cli gate    --run runs/my_run --gate preparation --approver "Your Name"
+python -m qsq_core.cli gate    --run runs/my_run --gate preparation
 python -m qsq_core.cli run     --run runs/my_run
 python -m qsq_core.cli present --run runs/my_run --view results
-python -m qsq_core.cli gate    --run runs/my_run --gate report --approver "Your Name"
+python -m qsq_core.cli gate    --run runs/my_run --gate report
 python -m qsq_core.cli report  --run runs/my_run
 python validation/check_run.py runs/my_run
 ```
+
+Answers and approvals are recorded with `$QSQ_USER`, else the OS login name (Windows, macOS,
+Linux); `--by` / `--approver` override it. This names the account that ran the agent, it is not a
+signature.
 
 Runs are written to `runs/` (not tracked by git).
 
@@ -148,7 +158,9 @@ ISO/TS 18571:2024 objective rating, implementation
 recorded pedal and steering trace: longitudinal acceleration mean R = 0.71 (fair), speed 0.50
 (poor). That simulation data is not in this repository. The metric aligns with a **command log**
 next to the simulation (`command_log_match`), because the closed-loop pedal wrapper changes the
-pedal values; on the validation case the overview therefore reports it as not applicable.
+pedal values. Without a command log (as in the validation case) it falls back to matching the
+pedals of both roles and warns at gate 1; on the validation case this recovers the offsets and
+rates acceleration R = 0.996 and speed R = 0.989 (excellent, pure resampling error).
 
 ## Mapping to the open questions of issue #46
 

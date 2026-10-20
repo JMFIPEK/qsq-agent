@@ -239,9 +239,10 @@ def build_view(run_dir: str | Path, view: str) -> tuple[str, list[dict]]:
     if view == "results":
         notes = (_json(run_dir, "results.json") or {}).get("interpretation_notes", [])
         rules = spec.get("interpretation_rules", [])
-        if notes or rules:
-            blocks.append({"kind": "bullets", "title": "Interpretation",
-                           "items": notes + [f"rule: {r}" for r in rules]})
+        if notes:
+            blocks.append({"kind": "bullets", "title": "Notes on these results", "items": notes})
+        if rules:
+            blocks.append({"kind": "bullets", "title": "How to read (contract rules)", "items": rules})
     if spec.get("question"):
         blocks.append({"kind": "question", "text": spec["question"]})
     return f"{VIEW_TITLES[view]}: {contract['name']}", blocks

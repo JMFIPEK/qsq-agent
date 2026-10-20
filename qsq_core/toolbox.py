@@ -235,13 +235,21 @@ def propose_plan(run_dir, contract_path: str, reference_dir: str, simulation_dir
             rationale = ("simulation log starts before the first command; the offset comes from matching the input the "
                          "simulation applied against the command log (input side)")
         else:
-            align = {"method": "none"}
-            rationale = "no command log found next to the simulation recordings"
+            pedals = [s for s in align["applied"] if signals.get(s) and signals[s]["REFERENCE"] and signals[s]["SIMULATION"]]
+            if pedals:
+                align = {"method": "reference_command_match", "signals": pedals, "max_offset_s": align["max_offset_s"],
+                         "fallback_from": "command_log_match"}
+                rationale = (f"no command log next to the simulation recordings; fallback: offset from matching the input "
+                             f"commands {pedals} of both roles. A closed-loop pedal wrapper can change the applied pedal "
+                             "values, check the alignment figure")
+            else:
+                align = {"method": "none"}
+                rationale = "no command log next to the simulation recordings and no input command in both roles"
     else:
         rationale = "the contract defines no alignment"
     if align["method"] == "none":
         questions.append({"id": "alignment", "question": "Nothing to align on. Are both time axes already referenced "
-                          "to the same event (e.g. first command)?", "options": ["yes", "no"], "default": "yes"})
+                          "to the same event (e.g. first command)?", "options": ["yes", "no"], "default": "no"})
     decide("alignment", "time alignment", align["method"], rationale, confirm=True)
 
     # grid
@@ -393,6 +401,12 @@ def check_quality(run_dir) -> dict:
         if q["id"] not in plan["answers"]:
             add("question", None, "open_question", q["question"], question_id=q["id"], options=q["options"],
                 default=q.get("default"))
+    if plan["answers"].get("alignment", {}).get("answer") == "no":
+        add("error", None, "alignment", "the time axes are not referenced to the same event and there is nothing to align "
+            "on: provide a command log next to the simulation recordings or the input commands in both roles")
+    if plan["alignment"].get("fallback_from"):
+        add("warn", None, "alignment", f"contract asks for {plan['alignment']['fallback_from']}, but no command log was "
+            "found; offset taken from the input commands of both roles instead")
     for role in ROLES:
         t = plan["time"][role]
         if t["factor"] != 1.0:

@@ -96,10 +96,8 @@ def interpretation_notes(rows: list[dict]) -> list[str]:
         if r["status"] != "OK":
             notes.append(f"{r['case']} / {r['signal']}: {r['status']}, no value computed.")
             continue
-        if r["rmse"] < 0.01 * r["reference_std"]:
-            notes.append(f"{r['case']}: simulation and reference are practically identical (RMSE {r['rmse']:.1e} m/s^2 "
-                         f"is below 1 % of the reference standard deviation {r['reference_std']:.2f} m/s^2).")
-            continue
+        notes.append(f"{r['case']}: RMSE {r['rmse']:.2g} m/s^2 is {100 * r['rmse'] / r['reference_std']:.2g} % of the "
+                     f"reference standard deviation {r['reference_std']:.2f} m/s^2 (scale only, no pass/fail).")
         if r["max_abs_error"] > 4 * r["rmse"]:
             notes.append(f"{r['case']}: max abs error {r['max_abs_error']:.2f} m/s^2 at t = {r['t_max_abs_error_s']:.2f} s "
                          f"is {r['max_abs_error'] / r['rmse']:.1f}x the RMSE, a local deviation dominates.")

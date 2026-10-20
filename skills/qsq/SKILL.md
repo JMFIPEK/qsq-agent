@@ -14,14 +14,17 @@ This skill only gives an **overview**; it changes nothing. The comparison itself
 
 1. Run, from the working directory `Development/qsq-agent/`:
    `python -m qsq_core.cli overview --reference input/reference --simulation input/simulation`
-   (other folders only if the user names them).
+   (other folders only if the user names them). If an import fails, run `python setup_agent.py`
+   once (installs `requirements.txt`) and try again.
 2. Summarize for the user in a few lines:
    - the files per role (reference, simulation), their time axis, rate, duration and columns
    - which cases are paired and which are not
    - the metric skills and whether each one is applicable to this data (and what is missing if not)
 3. End with the question which metric skill to run. Do not start one on your own.
 
-Do not read `validation/` (it holds the ground truth of the validation case).
+Do not read `validation/` and do not run its scripts (it holds the ground truth of the validation
+case). After the report is written you may tell the user they can check the run with
+`python validation/check_run.py runs/<run>`.
 
 ## Repository layout
 
@@ -38,7 +41,7 @@ Do not read `validation/` (it holds the ground truth of the validation case).
 | Metric skill (= folder in `skills/`) | Use for |
 |---|---|
 | `qsq-accel-error` | longitudinal acceleration time series: RMSE, bias, max abs error |
-| `qsq-iso18571` | time series rated with ISO/TS 18571 (needs a simulation command log for alignment) |
+| `qsq-iso18571` | time series rated with ISO/TS 18571 (aligns on a simulation command log; without one, on the pedals of both roles) |
 
 ## Workflow of every metric skill
 
@@ -46,29 +49,39 @@ All tools are subcommands of `python -m qsq_core.cli`, run from `Development/qsq
 call is logged to `runs/<run>/audit.jsonl`. Use a new run folder per comparison, e.g.
 `runs/<date>_<metric>`.
 
+Who answered and who approved is recorded from `$QSQ_USER`, else the OS login name. Do not pass
+`--by` or `--approver` yourself unless the user tells you a name to use; never write a placeholder
+such as "user".
+
 1. **Inspect**: `inspect --run <run> --metric <metric skill> --reference <dir> --simulation <dir>`
 2. **Plan**: `plan --run <run>`: baseline for pairing, time axis, signal mapping, units,
    alignment, grid, plus open questions. You may refine `plan.json` when the inspection justifies
-   it; set `decided_by` to `agent` and write the reason into the decision's `rationale`.
+   it; set `decided_by` to `agent` and write the reason into the decision's `rationale`. A plan
+   value that has an open question is provisional: it is the toolbox's recommendation (the
+   question's `default`) until the user answers.
 3. **Quality check**: `check --run <run>`
    - `question`: ask the user **all** open questions in one message, with the options and your
-     recommendation. Record each answer with `answer --run <run> --id <id> --value <v> --by <name>`
-     and run `check` again.
+     recommendation. Record each answer with `answer --run <run> --id <id> --value <v>` and run
+     `check` again.
    - `error`: stop, explain in plain words which data would fix it.
    - `warn`, `deviation`: tell the user briefly; they are shown again at gate 1.
 4. **Prepare**: `prepare --run <run>`
 5. **Gate 1**: run `present --run <run> --view gate_preparation` and show the user the content
    of `runs/<run>/views/gate_preparation.md` **as it is** (tables and figures; the contract defines
    them), then ask its question. Only if the user answers with approve / yes / ok, run
-   `gate --run <run> --gate preparation --approver "<user>" --yes`. Any other answer: go back
+   `gate --run <run> --gate preparation --yes`. Any other answer: go back
    to step 2 with the user's change.
 6. **Calculate**: `run --run <run>` (deterministic; refuses without gate 1)
 7. **Results (gate 2)**: run `present --run <run> --view results` and show the user
    `runs/<run>/views/results.md` as it is. If the user approves, run
-   `gate --run <run> --gate report --approver "<user>" --yes`, then `report --run <run>` and
+   `gate --run <run> --gate report --yes`, then `report --run <run>` and
    hand over `runs/<run>/qsq_report.pdf` (the report for people: the views of
    `presentation.report.sections` with figures and tables embedded, decisions, approvals, hashes)
    and `runs/<run>/qsq_report.json` (machine-readable). Do not write your own summary report.
+
+**Figures at the gates:** copy the tables into the chat and give the path of every figure (or
+point the user to `runs/<run>/views/<view>.md` in a Markdown preview). If you cannot view images,
+say so and do not describe what a figure shows.
 
 ## Must not
 
@@ -77,7 +90,7 @@ call is logged to `runs/<run>/audit.jsonl`. Use a new run folder per comparison,
 - Skip a gate or approve on behalf of the user (`--yes` only after the user approved in chat).
 - Change calculator parameters away from the contract defaults unless the user asks; any change
   must be visible in `plan.json`.
-- Read `validation/`.
+- Read `validation/` or run its scripts.
 
 ## Adding a metric
 

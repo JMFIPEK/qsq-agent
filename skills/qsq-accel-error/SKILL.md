@@ -31,7 +31,8 @@ Lower is better. No rating classes and no pass/fail: thresholds depend on the us
 ## Typical questions to the user
 
 - Which reference / simulation column is the longitudinal acceleration?
-- A column has no unit in its name and its values fit another unit: which unit is it?
+- A column has no unit in its name and its values fit another unit: which unit is it? (the toolbox
+  raises this as a `unit_<signal>_<role>` question whenever the unit is not in the column name)
 - No pedal commands in one role: are both time axes referenced to the same event?
 
 ## Validation case
@@ -39,4 +40,4 @@ Lower is better. No rating classes and no pass/fail: thresholds depend on the us
 `input/` holds a validation case (built by `validation/make_case.py`): the "simulation" is a
 manipulated copy of the reference. A correct run recovers the offsets, units and mapping, and the
 RMSE stays at the resampling error. The ground truth is in `validation/`, which you must not
-read; the user checks a finished run with `python validation/check_run.py runs/<run>`.
+read or run; after the report, the user checks the run with `python validation/check_run.py runs/<run>`.

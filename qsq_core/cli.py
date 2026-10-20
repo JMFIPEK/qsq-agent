@@ -7,20 +7,29 @@
     python -m qsq_core.cli check    --run runs/demo
     python -m qsq_core.cli answer   --run runs/demo --id map_accel_long_mps2_SIMULATION --value ax_g
     python -m qsq_core.cli prepare  --run runs/demo
-    python -m qsq_core.cli gate     --run runs/demo --gate preparation --approver "Jane Doe"
+    python -m qsq_core.cli gate     --run runs/demo --gate preparation
     python -m qsq_core.cli run      --run runs/demo
-    python -m qsq_core.cli gate     --run runs/demo --gate report --approver "Jane Doe"
+    python -m qsq_core.cli gate     --run runs/demo --gate report
+
+--by / --approver default to $QSQ_USER, else the OS login name (Windows, macOS, Linux).
     python -m qsq_core.cli report   --run runs/demo
 """
 
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
+import os
 import sys
 from pathlib import Path
 
 from . import gates, metrics, present, report, toolbox
+
+
+def _who() -> str:
+    """Identity recorded for answers and approvals: $QSQ_USER, else the OS login name."""
+    return os.environ.get("QSQ_USER") or getpass.getuser()
 
 
 def _ctx(run: str) -> dict:
@@ -74,12 +83,12 @@ def main(argv=None) -> int:
         if name == "answer":
             sp.add_argument("--id", required=True)
             sp.add_argument("--value", required=True)
-            sp.add_argument("--by", default="user")
+            sp.add_argument("--by", default=None, help="who answered (default: $QSQ_USER or the OS login name)")
         if name == "present":
             sp.add_argument("--view", choices=present.VIEWS, required=True)
         if name == "gate":
             sp.add_argument("--gate", choices=gates.GATES, required=True)
-            sp.add_argument("--approver", required=True)
+            sp.add_argument("--approver", default=None, help="who approved (default: $QSQ_USER or the OS login name)")
             sp.add_argument("--yes", action="store_true", help="approve without prompting (only after the user approved)")
             sp.add_argument("--reject", action="store_true")
             sp.add_argument("--note", default="")
@@ -91,6 +100,10 @@ def main(argv=None) -> int:
     if a.cmd == "overview":
         return overview(a.reference, a.simulation)
     run = a.run
+    if getattr(a, "by", "") is None:
+        a.by = _who()
+    if getattr(a, "approver", "") is None:
+        a.approver = _who()
     Path(run).mkdir(parents=True, exist_ok=True)
 
     if a.cmd == "inspect":
