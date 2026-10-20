@@ -2,8 +2,8 @@
 
 Worked example for the agentic / skill-based wrapper proposed in issue #46. Next steps: see
 [docs/roadmap.md](docs/roadmap.md).
-Layout: a **main skill** (overview), **one folder per metric** (metric skill + contract +
-calculator) and a **shared core**. Two metrics so far: a simple **acceleration error** (RMSE,
+Layout: all skills in `.agents/skills/`: a **main skill** (overview) and **one folder per metric**
+(metric skill + contract + calculator), plus a **shared core**. Two metrics so far: a simple **acceleration error** (RMSE,
 bias, max abs error) and the **ISO/TS 18571** objective rating, both on longitudinal vehicle
 dynamics.
 
@@ -39,12 +39,14 @@ traceable instead.
 
 ```
 Development/qsq-agent/
-├ SKILL.md                    main skill: overview, shared workflow of the metric skills, must-nots
+├ .agents/skills/             single source of all skills (harness-neutral location)
+│  ├ qsq/                     main skill: overview, shared workflow of the metric skills, must-nots
+│  ├ qsq-accel-error/         simple error metric: SKILL.md, DESCRIPTION.md, contract.json, calculator.py
+│  ├ qsq-iso18571/            ISO/TS 18571 rating: SKILL.md, contract.json, calculator.py
+│  └ _template/               DESCRIPTION.md + contract skeleton for a new metric (no SKILL.md, not a skill)
+├ .opencode/commands/         /qsq, /qsq-accel-error, /qsq-iso18571 for opencode
+├ link_skills.py              links .claude/skills and .opencode/skills to .agents/skills
 ├ input/                      reference/ and simulation/ (validation case), sources.json
-├ metrics/
-│  ├ accel_error/             simple error metric: SKILL.md, DESCRIPTION.md, contract.json, calculator.py
-│  ├ iso18571/                ISO/TS 18571 rating: SKILL.md, contract.json, calculator.py
-│  └ _template/               DESCRIPTION.md + contract skeleton for a new metric
 ├ qsq_core/                   shared by all metrics
 │  ├ toolbox.py               inspect, plan, quality check, units, alignment, prepare (+ operations log)
 │  ├ units.py                 unit families and unit inference
@@ -64,8 +66,8 @@ Development/qsq-agent/
 
 | Part | Role in issue #46 |
 |---|---|
-| `SKILL.md` (main skill) | Entry point for any harness: overview of data and metric skills, the shared workflow, gates and what the agent must not do. |
-| `metrics/<metric>/` | **One self-contained unit per metric**, owned by its subgroup: the **contract** (signals with units, plausible ranges and candidate columns, alignment method, preconditions, parameters, outputs, **presentation**), the **metric skill** (domain rules, typical questions) and the **calculator**. |
+| `.agents/skills/qsq/` (main skill) | Entry point for any harness: overview of data and metric skills, the shared workflow, gates and what the agent must not do. |
+| `.agents/skills/<metric skill>/` | **One self-contained unit per metric**, owned by its subgroup: the **contract** (signals with units, plausible ranges and candidate columns, alignment method, preconditions, parameters, outputs, **presentation**), the **metric skill** (domain rules, typical questions) and the **calculator**. |
 | `qsq_core/` | **Shared core**, written once. It contains no metric- or dataset-specific names; those live in the contract and in `input/sources.json`. |
 
 ## The contract's presentation block
@@ -108,20 +110,21 @@ python -m venv .venv
 ```
 
 **With an agent harness:** start it in `Development/qsq-agent/` (with the venv active, so its
-`python` has the requirements). `.agents/skills/<name>/SKILL.md` registers the skills `qsq`,
-`qsq-accel-error` and `qsq-iso18571` in the harness-neutral location (read e.g. by opencode); each
-stub points to the real skill file. For harnesses that only read their own folder (Claude Code:
+`python` has the requirements). The skills `qsq`, `qsq-accel-error` and `qsq-iso18571` live in
+`.agents/skills/`, the harness-neutral location (read e.g. by opencode). For harnesses that only
+read their own folder (Claude Code:
 `.claude/skills/`; opencode: `.opencode/skills/`), run `python link_skills.py` once after cloning:
-it links these folders to `.agents/skills/` (junction on Windows, symlink elsewhere; git-ignored), so there is only one
-copy to maintain. opencode still lists every skill once with the link in place.
+it links these folders to `.agents/skills/` (junction on Windows, symlink elsewhere; git-ignored),
+so there is only one copy to maintain. opencode still lists every skill once with the link in place.
 In opencode, skills are loaded by the agent, not typed as `/` commands; `.opencode/commands/`
-adds `/qsq`, `/qsq-accel-error` and `/qsq-iso18571`, which load the matching skill. Then ask for an overview, or invoke a metric skill directly.
+adds `/qsq`, `/qsq-accel-error` and `/qsq-iso18571`, which load the matching skill. Then ask for
+an overview, or invoke a metric skill directly.
 
-Step by step, as an agent (any harness with a shell, pointed at `SKILL.md`) or a human does it:
+Step by step, as an agent (any harness with a shell, pointed at `.agents/skills/qsq/SKILL.md`) or a human does it:
 
 ```bash
 .venv/Scripts/python -m qsq_core.cli overview
-.venv/Scripts/python -m qsq_core.cli inspect --run runs/my_run --metric accel_error
+.venv/Scripts/python -m qsq_core.cli inspect --run runs/my_run --metric qsq-accel-error
 .venv/Scripts/python -m qsq_core.cli plan    --run runs/my_run
 .venv/Scripts/python -m qsq_core.cli check   --run runs/my_run      # questions / errors / warnings
 .venv/Scripts/python -m qsq_core.cli answer  --run runs/my_run --id map_accel_long_mps2_SIMULATION --value ax_g
@@ -160,7 +163,7 @@ reports it as not applicable (no command log, simulation columns not among its c
    of `SEQUENCE_1D`.
 3. *Mandatory vs optional:* only `grid_step_s` is mandatory in both contracts.
 4. *Per domain:* this covers vehicle dynamics only; other domains add their own
-   `metrics/<metric>/` folders with the same contract skeleton.
+   metric skill folders with the same contract skeleton.
 5. *Invocation:* the contract names the calculator function; the core loads it, the CLI wraps it.
 6. *What does the user see?* Defined per metric in the contract (`presentation`), so a subgroup
    decides it together with the metric.

@@ -5,7 +5,7 @@
   "name": "Longitudinal acceleration error (RMSE, bias, max abs error)",
   "goal": "LOWER_IS_BETTER",
   "implementation": {
-    "source": "metrics/accel_error/calculator.py (this repository)",
+    "source": ".agents/skills/qsq-accel-error/calculator.py (this repository)",
     "dependencies": "numpy, pandas"
   },
   "inputs": {
@@ -119,9 +119,9 @@
   },
   "execution": {
     "invocation": "python -m qsq_core.cli run --run <run_dir>",
-    "python_function": "metrics/accel_error/calculator.py:run_calculator",
+    "python_function": ".agents/skills/qsq-accel-error/calculator.py:run_calculator",
     "deterministic": true,
     "requires_gate": "preparation"
   },
-  "skill": "metrics/accel_error/SKILL.md"
+  "skill": ".agents/skills/qsq-accel-error/SKILL.md"
 }

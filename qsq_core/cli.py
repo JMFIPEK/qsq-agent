@@ -2,7 +2,7 @@
 
     python -m qsq_core.cli overview --reference input/reference --simulation input/simulation
     python -m qsq_core.cli metrics
-    python -m qsq_core.cli inspect  --run runs/demo --metric accel_error --reference input/reference --simulation input/simulation
+    python -m qsq_core.cli inspect  --run runs/demo --metric qsq-accel-error --reference input/reference --simulation input/simulation
     python -m qsq_core.cli plan     --run runs/demo
     python -m qsq_core.cli check    --run runs/demo
     python -m qsq_core.cli answer   --run runs/demo --id map_accel_long_mps2_SIMULATION --value ax_g
@@ -68,7 +68,7 @@ def main(argv=None) -> int:
         sp.add_argument("--run", required=True, help="run directory")
         if name == "inspect":
             _add_sources(sp)
-            sp.add_argument("--metric", required=True, help="folder name under metrics/")
+            sp.add_argument("--metric", required=True, help="metric skill name (folder under .agents/skills/)")
         if name == "plan":
             sp.add_argument("--grid-step", type=float, default=None)
         if name == "answer":

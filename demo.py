@@ -1,6 +1,6 @@
 """One-shot demo of the validation case (for presenting; normally an agent drives the CLI step by step).
 
-Rebuilds input/ from data/raw/reference, shows the overview, runs the accel_error metric skill
+Rebuilds input/ from data/raw/reference, shows the overview, runs the qsq-accel-error metric skill
 workflow with the answers a user would give, approves both gates as 'demo approver', re-runs the
 calculator to show the result hash is identical, and finally checks the run against the ground
 truth in validation/expected.json.
@@ -32,7 +32,7 @@ def main():
     subprocess.run([PY, "data/make_validation_case.py"], check=True)
 
     cli("overview")
-    cli("inspect", "--run", RUN, "--metric", "accel_error")
+    cli("inspect", "--run", RUN, "--metric", "qsq-accel-error")
     cli("plan", "--run", RUN)
     cli("check", "--run", RUN)
     for qid, val in ANSWERS.items():
