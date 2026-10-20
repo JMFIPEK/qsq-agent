@@ -80,8 +80,8 @@ def main():
     fig.patch.set_facecolor("white")
 
     ax.text(0.4, 13.1, "QSQ agent MVP: what happens in one comparison", fontsize=21, weight="bold", color=INK)
-    ax.text(0.4, 12.72, "Swimlanes: who acts in each step, and which file the step leaves in the run folder. "
-            "The agent never computes a metric value; only the calculator produces numbers.", fontsize=12.5, color=MUTED)
+    ax.text(0.4, 12.72, "The agent sets the order and calls each tool; the tools never call each other, they only "
+            "share the files in the run folder. Only the calculator produces numbers.", fontsize=12.5, color=MUTED)
 
     # skill brackets
     for i0, i1, text, color in [(0, 0, "main skill qsq (read only)", "#5b6470"),
@@ -107,16 +107,22 @@ def main():
     box(ax, 8, "User", "gets the report\n(PDF, JSON)", kind="user")
 
     # agent lane
-    box(ax, 0, "Agent", "Summarize", "files, rates, pairing,\napplicable metric skills;\nasks which one to run", kind="agent")
-    box(ax, 1, "Agent", "Drive the toolbox", "calls the tools in order,\nmay refine plan.json\n(decided_by: agent + rationale)",
+    agent_boxes = {}
+    agent_boxes[0] = box(ax, 0, "Agent", "Summarize", "files, rates, pairing,\napplicable metric skills;\nasks which one to run", kind="agent")
+    agent_boxes[1] = box(ax, 1, "Agent", "Drive the toolbox", "calls the tools in order,\nmay refine plan.json\n(decided_by: agent + rationale)",
         kind="agent", span=2)
-    box(ax, 3, "Agent", "Ask, don't guess", "collects open questions,\noptions + recommendation;\nrecords each answer", kind="agent")
-    box(ax, 4, "Agent", "Prepare", "calls prepare only\nwhen the check\nis OK", kind="agent")
-    box(ax, 6, "Agent", "Calculate", "calls run only\nafter gate 1;\nnever computes itself", kind="agent")
-    box(ax, 5, "Agent", "Show gate view", "tables and figures as the\ncontract defines; gate --yes\nonly after the user approved",
+    agent_boxes[3] = box(ax, 3, "Agent", "Ask, don't guess", "collects open questions,\noptions + recommendation;\nrecords each answer", kind="agent")
+    agent_boxes[4] = box(ax, 4, "Agent", "Prepare", "calls prepare only\nwhen the check\nis OK", kind="agent")
+    agent_boxes[6] = box(ax, 6, "Agent", "Calculate", "calls run only\nafter gate 1;\nnever computes itself", kind="agent")
+    agent_boxes[5] = box(ax, 5, "Agent", "Show gate view", "tables and figures as the\ncontract defines; gate --yes\nonly after the user approved",
         kind="agent")
-    box(ax, 7, "Agent", "Show results", "results view as it is;\nno own rounding,\nno pass/fail", kind="agent")
-    box(ax, 8, "Agent", "Hand over", "the PDF and JSON,\nno own summary", kind="agent")
+    agent_boxes[7] = box(ax, 7, "Agent", "Show results", "results view as it is;\nno own rounding,\nno pass/fail", kind="agent")
+    agent_boxes[8] = box(ax, 8, "Agent", "Hand over", "the PDF and JSON,\nno own summary", kind="agent")
+    # the agent drives the sequence (the tools never call each other)
+    order = [1, 3, 4, 5, 6, 7, 8]
+    for a, b in zip(order, order[1:]):
+        x, y, w, h = agent_boxes[a]
+        arrow(ax, (x + w, y + h / 2), (agent_boxes[b][0], y + h / 2))
 
     # tools lane
     tools = [
@@ -130,10 +136,8 @@ def main():
         ("present + gate", "results view;\napproval bound to\nthe results"),
         ("report", "PDF from the same\nview blocks + JSON"),
     ]
-    rects = [box(ax, i, "Tools", t, b, kind="tool") for i, (t, b) in enumerate(tools)]
-    for i in range(1, len(rects) - 1):
-        x, y, w, h = rects[i]
-        arrow(ax, (x + w, y + h / 2), (rects[i + 1][0], y + h / 2))
+    for i, (t, b) in enumerate(tools):
+        box(ax, i, "Tools", t, b, kind="tool")
 
     # calculator lane
     box(ax, 6, "Calculator", "deterministic; refuses\nwithout gate 1, checks\npreconditions; values\n+ result sha256",
@@ -177,7 +181,8 @@ def main():
             arrow(ax, (cx(i) - 0.3, ub + 0.12), (cx(i) - 0.3, at - 0.12), color=STYLE["user"][1])
         if i in (0, 3, 5, 7, 8):
             arrow(ax, (cx(i) + 0.3, at - 0.12), (cx(i) + 0.3, ub + 0.12), color=STYLE["agent"][1])
-        arrow(ax, (cx(i), ab + 0.12), (cx(i), tt - 0.12), color=STYLE["agent"][1])
+        arrow(ax, (cx(i) - 0.22, ab + 0.12), (cx(i) - 0.22, tt - 0.12), color=STYLE["agent"][1])
+        arrow(ax, (cx(i) + 0.22, tt - 0.12), (cx(i) + 0.22, ab + 0.12), color=STYLE["tool"][1])
         if i != 6:
             arrow(ax, (cx(i) + 0.6, tb + 0.12), (cx(i) + 0.6, ft - 0.12), color=STYLE["file"][1], lw=1.3)
     arrow(ax, (cx(6) - 0.3, tb + 0.12), (cx(6) - 0.3, ct - 0.12), color=STYLE["calc"][1])
@@ -187,10 +192,14 @@ def main():
     red = STYLE["loop"][1]
     for i in (3, 7):
         arrow(ax, (cx(i) - 0.375, tb + 0.12), (cx(i) - 0.375, lane("Calculator")[1] - 0.2), color=red)
+    ax.text(cx(0) - 0.3, (ab + tt) / 2, "call", ha="right", va="center", fontsize=8.5, style="italic",
+            color=STYLE["agent"][1])
+    ax.text(cx(0) + 0.3, (ab + tt) / 2, "output,\nexit code", ha="left", va="center", fontsize=8.5, style="italic",
+            color=MUTED, linespacing=1.1)
     ym = (ab + tt) / 2
-    xa, xb = cx(5) - 0.45, cx(2) + 0.45
+    xa, xb = cx(5) - 0.6, cx(2) + 0.6
     ax.plot([xa, xa, xb], [ab + 0.12, ym, ym], color=red, lw=1.6, ls="--")
-    arrow(ax, (xb, ym), (xb, tt - 0.12), color=red, ls="--")
+    arrow(ax, (xb, ym), (xb, ab + 0.12), color=red, ls="--")
     ax.text((xa + xb) / 2 + 0.6, ym, "change: back to plan", ha="center", va="center", fontsize=9, style="italic",
             color=red, bbox=dict(fc="white", ec="none", pad=1.5))
     ax.text(cx(3) + 0.65, (ub + at) / 2, "question\nloop", ha="left", va="center", fontsize=9, style="italic", color=red)
