@@ -29,8 +29,7 @@ LANES = [
     ("User", 10.45, 11.85),
     ("Agent\n(LLM, follows\nthe skill)", 8.55, 10.25),
     ("Tools\nqsq_core CLI", 6.45, 8.35),
-    ("Calculator\nskills/<metric>/\ncalculator.py", 5.05, 6.25),
-    ("Run folder\nruns/<run>/", 2.85, 4.85),
+    ("Run folder\nruns/<run>/", 4.25, 6.25),
 ]
 X0, X1 = 2.5, 23.7
 STEPS = ["Overview", "Inspect", "Plan", "Check", "Prepare", "Gate 1", "Calculate", "Gate 2", "Report"]
@@ -72,10 +71,10 @@ def arrow(ax, p, q, color=INK, style="-|>", ls="-", rad=0.0, lw=1.6, label=None,
 
 
 def main():
-    fig = plt.figure(figsize=(W, H), dpi=100)
+    fig = plt.figure(figsize=(W, H - 2.0), dpi=100)
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, W)
-    ax.set_ylim(0, H)
+    ax.set_ylim(2.0, H)
     ax.axis("off")
     fig.patch.set_facecolor("white")
 
@@ -132,16 +131,13 @@ def main():
         ("check / answer", "question, error,\nwarn, deviation;\nexit 2 until resolved"),
         ("prepare", "convert units, align on\ninput commands, crop,\nresample; sha256"),
         ("present + gate", "gate_preparation view;\napproval bound to the\nprepared-data sha256"),
-        ("run", "loads the calculator\nnamed in the contract"),
+        ("run", "executes calculator.py\nof the metric skill:\ndeterministic, refuses\nwithout gate 1; sha256"),
         ("present + gate", "results view;\napproval bound to\nthe results"),
         ("report", "PDF from the same\nview blocks + JSON"),
     ]
     for i, (t, b) in enumerate(tools):
-        box(ax, i, "Tools", t, b, kind="tool")
+        box(ax, i, "Tools", t, b, kind="calc" if t == "run" else "tool")
 
-    # calculator lane
-    box(ax, 6, "Calculator", "deterministic; refuses\nwithout gate 1, checks\npreconditions; values\n+ result sha256",
-        kind="calc", fs=9)
 
     # run folder lane
     files = [
@@ -158,17 +154,16 @@ def main():
         box(ax, i, "Run folder", t, kind="file", fs=9.5)
 
     # audit bar
-    ax.add_patch(FancyBboxPatch((X0 + 0.14, 2.05), X1 - X0 - 0.28, 0.55, boxstyle="round,pad=0,rounding_size=0.1",
+    ax.add_patch(FancyBboxPatch((X0 + 0.14, 3.45), X1 - X0 - 0.28, 0.55, boxstyle="round,pad=0,rounding_size=0.1",
                                 fc=STYLE["tool"][0], ec=STYLE["tool"][1], lw=1.4))
-    ax.text((X0 + X1) / 2, 2.325, "audit.jsonl: every tool call with inputs and result, every answer and approval with "
+    ax.text((X0 + X1) / 2, 3.725, "audit.jsonl: every tool call with inputs and result, every answer and approval with "
             "who and when (who = $QSQ_USER, else the OS login name)", ha="center", va="center", fontsize=10.5, color=MUTED)
-    ax.text(1.4, 2.325, "Trace", ha="center", va="center", fontsize=11.5, weight="bold", color=INK)
+    ax.text(1.4, 3.725, "Trace", ha="center", va="center", fontsize=11.5, weight="bold", color=INK)
 
     # vertical interaction arrows (user <-> agent <-> tools)
     ub, ut = lane("User")
     ab, at = lane("Agent")
     tb, tt = lane("Tools")
-    cb, ct = lane("Calculator")
     fb, ft = lane("Run folder")
     for i in range(9):
         if i in (0, 1, 3, 5, 7):
@@ -177,10 +172,8 @@ def main():
             arrow(ax, (cx(i) + 0.3, at - 0.12), (cx(i) + 0.3, ub + 0.12), color=STYLE["agent"][1])
         arrow(ax, (cx(i) - 0.22, ab + 0.12), (cx(i) - 0.22, tt - 0.12), color=STYLE["agent"][1])
         arrow(ax, (cx(i) + 0.22, tt - 0.12), (cx(i) + 0.22, ab + 0.12), color=STYLE["tool"][1])
-        if i not in (0, 6):
+        if i != 0:
             arrow(ax, (cx(i) + 0.6, tb + 0.12), (cx(i) + 0.6, ft - 0.12), color=STYLE["file"][1], lw=1.3)
-    arrow(ax, (cx(6) - 0.3, tb + 0.12), (cx(6) - 0.3, ct - 0.12), color=STYLE["calc"][1])
-    arrow(ax, (cx(6) + 0.3, cb + 0.12), (cx(6) + 0.3, ft - 0.12), color=STYLE["calc"][1])
 
     # loops
     red = STYLE["loop"][1]
@@ -197,19 +190,19 @@ def main():
     ax.text(cx(3) + 0.65, (ub + at) / 2, "question\nloop", ha="left", va="center", fontsize=9, style="italic", color=red)
 
     # contract note
-    ax.text(X0 + 0.14, 1.55, "contract.json of the metric skill drives the tools: candidate columns, units and plausible "
+    ax.text(X0 + 0.14, 3.0, "contract.json of the metric skill drives the tools: candidate columns, units and plausible "
             "ranges (plan), alignment method (prepare), preconditions (check, calculator), presentation (gate views, "
             "results, report).", fontsize=10.5, color=MUTED, va="center")
 
     # legend
     lx = X0 + 0.14
     for k, (kind, text) in enumerate([("user", "human decision"), ("agent", "agent (judgment, logged)"),
-                                      ("tool", "toolbox call (rule-based)"), ("calc", "deterministic calculator"),
+                                      ("tool", "toolbox call (rule-based)"), ("calc", "deterministic calculation"),
                                       ("file", "file in the run folder"), ("loop", "loop back")]):
         x = lx + k * 3.5
         fill, edge = STYLE[kind]
-        ax.add_patch(FancyBboxPatch((x, 0.62), 0.42, 0.32, boxstyle="round,pad=0,rounding_size=0.06", fc=fill, ec=edge, lw=1.5))
-        ax.text(x + 0.6, 0.78, text, va="center", fontsize=10.5, color=MUTED)
+        ax.add_patch(FancyBboxPatch((x, 2.22), 0.42, 0.32, boxstyle="round,pad=0,rounding_size=0.06", fc=fill, ec=edge, lw=1.5))
+        ax.text(x + 0.6, 2.38, text, va="center", fontsize=10.5, color=MUTED)
 
     fig.savefig(OUT, dpi=100, facecolor="white")
     print(f"wrote {OUT}")
