@@ -108,9 +108,10 @@ python -m venv .venv
 ```
 
 **With an agent harness:** start it in `Development/qsq-agent/` (with the venv active, so its
-`python` has the requirements). `.claude/skills/<name>/SKILL.md` registers the skills `qsq`,
-`qsq-accel-error` and `qsq-iso18571` for opencode and Claude Code; each stub points to the real
-skill file. Then ask for an overview, or invoke a metric skill directly.
+`python` has the requirements). `.agents/skills/<name>/SKILL.md` registers the skills `qsq`,
+`qsq-accel-error` and `qsq-iso18571` in the harness-neutral location (read e.g. by opencode); each
+stub points to the real skill file. Harnesses that only read their own folder (e.g. Claude Code:
+`.claude/skills/`) need a copy or link of `.agents/skills/` there. Then ask for an overview, or invoke a metric skill directly.
 
 Step by step, as an agent (any harness with a shell, pointed at `SKILL.md`) or a human does it:
 

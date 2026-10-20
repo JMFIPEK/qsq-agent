@@ -5,6 +5,6 @@ description: Metric skill for the simple vehicle-dynamics error metric (RMSE, bi
 
 # qsq-accel-error
 
-Registration stub so that harnesses (opencode, Claude Code) can discover this skill. The
+Registration stub so that harnesses (e.g. opencode) can discover this skill. The
 instructions live in `metrics/accel_error/SKILL.md` (relative to `Development/qsq-agent/`, the working directory of
 all qsq commands). Read that file completely now and follow it.

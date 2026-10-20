@@ -5,6 +5,6 @@ description: Main skill for ASAM QSQ comparisons of simulation data against refe
 
 # qsq
 
-Registration stub so that harnesses (opencode, Claude Code) can discover this skill. The
+Registration stub so that harnesses (e.g. opencode) can discover this skill. The
 instructions live in `SKILL.md` (relative to `Development/qsq-agent/`, the working directory of
 all qsq commands). Read that file completely now and follow it.
