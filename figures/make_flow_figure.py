@@ -150,7 +150,6 @@ def main():
 
     # run folder lane
     files = [
-        (0, "nothing written"),
         (1, "context.json\ninspection.json"),
         (2, "plan.json\n(decisions,\nopen questions)"),
         (3, "quality.json\nplan.json answers"),
@@ -183,7 +182,7 @@ def main():
             arrow(ax, (cx(i) + 0.3, at - 0.12), (cx(i) + 0.3, ub + 0.12), color=STYLE["agent"][1])
         arrow(ax, (cx(i) - 0.22, ab + 0.12), (cx(i) - 0.22, tt - 0.12), color=STYLE["agent"][1])
         arrow(ax, (cx(i) + 0.22, tt - 0.12), (cx(i) + 0.22, ab + 0.12), color=STYLE["tool"][1])
-        if i != 6:
+        if i not in (0, 6):
             arrow(ax, (cx(i) + 0.6, tb + 0.12), (cx(i) + 0.6, ft - 0.12), color=STYLE["file"][1], lw=1.3)
     arrow(ax, (cx(6) - 0.3, tb + 0.12), (cx(6) - 0.3, ct - 0.12), color=STYLE["calc"][1])
     arrow(ax, (cx(6) + 0.3, cb + 0.12), (cx(6) + 0.3, ft - 0.12), color=STYLE["calc"][1])
