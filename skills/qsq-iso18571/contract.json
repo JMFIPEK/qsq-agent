@@ -438,9 +438,9 @@
   },
   "execution": {
     "invocation": "python -m qsq_core.cli run --run <run_dir>",
-    "python_function": ".agents/skills/qsq-iso18571/calculator.py:run_calculator",
+    "python_function": "skills/qsq-iso18571/calculator.py:run_calculator",
     "deterministic": true,
     "requires_gate": "preparation"
   },
-  "skill": ".agents/skills/qsq-iso18571/SKILL.md"
+  "skill": "skills/qsq-iso18571/SKILL.md"
 }

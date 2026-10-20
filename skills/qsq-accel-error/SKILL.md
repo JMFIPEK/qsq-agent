@@ -7,7 +7,7 @@ description: Metric skill for the simple vehicle-dynamics error metric (RMSE, bi
 
 Load the main skill `qsq` and follow its section "Workflow of every metric skill" with
 `--metric qsq-accel-error`. Contract (`contract.json`), calculator (`calculator.py`) and description lie
-next to this file in `.agents/skills/qsq-accel-error/`. This file adds what is specific to this metric.
+next to this file in `skills/qsq-accel-error/`. This file adds what is specific to this metric.
 
 ## What it computes
 

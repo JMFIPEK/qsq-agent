@@ -7,7 +7,7 @@ description: Metric skill for ISO/TS 18571 (objective rating of non-ambiguous ti
 
 Load the main skill `qsq` and follow its section "Workflow of every metric skill" with
 `--metric qsq-iso18571`. Contract (`contract.json`), calculator (`calculator.py`) and description lie
-next to this file in `.agents/skills/qsq-iso18571/`. This file adds what is specific to this metric.
+next to this file in `skills/qsq-iso18571/`. This file adds what is specific to this metric.
 
 ## What it rates
 

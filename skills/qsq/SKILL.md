@@ -26,8 +26,8 @@ Do not read `validation/` (it holds the ground truth of the validation case).
 ## Repository layout
 
 - `input/reference/`, `input/simulation/`: one CSV per case and role, paired by file name
-- `.agents/skills/qsq/`: this skill
-- `.agents/skills/<metric skill>/`: one folder per metric: `SKILL.md` (metric skill), `contract.json`
+- `skills/qsq/`: this skill
+- `skills/<metric skill>/`: one folder per metric: `SKILL.md` (metric skill), `contract.json`
   (inputs, preconditions, parameters, outputs, and the `presentation` of what the user sees),
   `calculator.py`, `DESCRIPTION.md`
 - `qsq_core/`: shared tools used by every metric skill: toolbox (inspect, plan, check, prepare),
@@ -35,7 +35,7 @@ Do not read `validation/` (it holds the ground truth of the validation case).
 - `runs/<run>/`: everything of one comparison: plan, quality findings, prepared data, operations,
   approvals, results, views, report, `audit.jsonl`
 
-| Metric skill (= folder in `.agents/skills/`) | Use for |
+| Metric skill (= folder in `skills/`) | Use for |
 |---|---|
 | `qsq-accel-error` | longitudinal acceleration time series: RMSE, bias, max abs error |
 | `qsq-iso18571` | time series rated with ISO/TS 18571 (needs a simulation command log for alignment) |
@@ -79,7 +79,7 @@ call is logged to `runs/<run>/audit.jsonl`. Use a new run folder per comparison,
 
 ## Adding a metric
 
-Create `.agents/skills/qsq-<new>/` (folder name = `name` in its `SKILL.md`) with `contract.json`
-(skeleton in `.agents/skills/_template/`, complete example `.agents/skills/qsq-accel-error/`),
+Create `skills/qsq-<new>/` (folder name = `name` in its `SKILL.md`) with `contract.json`
+(skeleton in `skills/_template/`, complete example `skills/qsq-accel-error/`),
 `calculator.py` exposing the function named in `execution.python_function`, `DESCRIPTION.md` and a
 `SKILL.md` (metric skill). Add a row to the table above.

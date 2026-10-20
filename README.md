@@ -2,7 +2,7 @@
 
 Worked example for the agentic / skill-based wrapper proposed in issue #46. Next steps: see
 [docs/roadmap.md](docs/roadmap.md).
-Layout: all skills in `.agents/skills/`: a **main skill** (overview) and **one folder per metric**
+Layout: all skills in `skills/`: a **main skill** (overview) and **one folder per metric**
 (metric skill + contract + calculator), plus a **shared core**. Two metrics so far: a simple **acceleration error** (RMSE,
 bias, max abs error) and the **ISO/TS 18571** objective rating, both on longitudinal vehicle
 dynamics.
@@ -39,13 +39,13 @@ traceable instead.
 
 ```
 Development/qsq-agent/
-├ .agents/skills/             single source of all skills (harness-neutral location)
+├ skills/                     single source of all skills
 │  ├ qsq/                     main skill: overview, shared workflow of the metric skills, must-nots
 │  ├ qsq-accel-error/         simple error metric: SKILL.md, DESCRIPTION.md, contract.json, calculator.py
 │  ├ qsq-iso18571/            ISO/TS 18571 rating: SKILL.md, contract.json, calculator.py
 │  └ _template/               DESCRIPTION.md + contract skeleton for a new metric (no SKILL.md, not a skill)
 ├ .opencode/commands/         /qsq, /qsq-accel-error, /qsq-iso18571 for opencode
-├ link_skills.py              links .claude/skills and .opencode/skills to .agents/skills
+├ setup_skills.py             links .agents, .claude, .opencode and .hermes skill folders to skills/
 ├ input/                      reference/ and simulation/ (validation case), sources.json
 ├ qsq_core/                   shared by all metrics
 │  ├ toolbox.py               inspect, plan, quality check, units, alignment, prepare (+ operations log)
@@ -66,8 +66,8 @@ Development/qsq-agent/
 
 | Part | Role in issue #46 |
 |---|---|
-| `.agents/skills/qsq/` (main skill) | Entry point for any harness: overview of data and metric skills, the shared workflow, gates and what the agent must not do. |
-| `.agents/skills/<metric skill>/` | **One self-contained unit per metric**, owned by its subgroup: the **contract** (signals with units, plausible ranges and candidate columns, alignment method, preconditions, parameters, outputs, **presentation**), the **metric skill** (domain rules, typical questions) and the **calculator**. |
+| `skills/qsq/` (main skill) | Entry point for any harness: overview of data and metric skills, the shared workflow, gates and what the agent must not do. |
+| `skills/<metric skill>/` | **One self-contained unit per metric**, owned by its subgroup: the **contract** (signals with units, plausible ranges and candidate columns, alignment method, preconditions, parameters, outputs, **presentation**), the **metric skill** (domain rules, typical questions) and the **calculator**. |
 | `qsq_core/` | **Shared core**, written once. It contains no metric- or dataset-specific names; those live in the contract and in `input/sources.json`. |
 
 ## The contract's presentation block
@@ -109,18 +109,27 @@ python -m venv .venv
 .venv/Scripts/python demo.py
 ```
 
-**With an agent harness:** start it in `Development/qsq-agent/` (with the venv active, so its
-`python` has the requirements). The skills `qsq`, `qsq-accel-error` and `qsq-iso18571` live in
-`.agents/skills/`, the harness-neutral location (read e.g. by opencode). For harnesses that only
-read their own folder (Claude Code:
-`.claude/skills/`; opencode: `.opencode/skills/`), run `python link_skills.py` once after cloning:
-it links these folders to `.agents/skills/` (junction on Windows, symlink elsewhere; git-ignored),
-so there is only one copy to maintain. opencode still lists every skill once with the link in place.
-In opencode, skills are loaded by the agent, not typed as `/` commands; `.opencode/commands/`
-adds `/qsq`, `/qsq-accel-error` and `/qsq-iso18571`, which load the matching skill. Then ask for
-an overview, or invoke a metric skill directly.
+**With an agent harness:** the skills live in `skills/`. Run the setup once after cloning; it
+creates the folders the harnesses scan and links them to `skills/` (junction on Windows, symlink
+elsewhere; not tracked by git), so there is only one copy to maintain:
 
-Step by step, as an agent (any harness with a shell, pointed at `.agents/skills/qsq/SKILL.md`) or a human does it:
+```bash
+python setup_skills.py
+```
+
+| Link | Read by |
+|---|---|
+| `.agents/skills` | harness-neutral location (e.g. opencode) |
+| `.claude/skills` | Claude Code |
+| `.opencode/skills` | opencode (lists every skill once, even with several links) |
+| `<git root>/.hermes/skills` | Hermes; its project root is the git root, run `hermes skills trust` once |
+
+Start the harness in `Development/qsq-agent/` with the venv active, so its `python` has the
+requirements. In opencode, skills are loaded by the agent, not typed as `/` commands;
+`.opencode/commands/` adds `/qsq`, `/qsq-accel-error` and `/qsq-iso18571`, which load the matching
+skill. Hermes offers every skill as a slash command by itself.
+
+Step by step, as an agent (any harness with a shell, pointed at `skills/qsq/SKILL.md`) or a human does it:
 
 ```bash
 .venv/Scripts/python -m qsq_core.cli overview

@@ -1,4 +1,4 @@
-"""Metric registry: every skill folder .agents/skills/<name>/ with a contract.json is one metric.
+"""Metric registry: every skill folder skills/<name>/ with a contract.json is one metric.
 
 The core never imports a calculator directly. It reads the contract and loads the function named
 in execution.python_function ("<file>:<function>", relative to the repository root).
@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[1]
-METRICS_DIR = ROOT / ".agents" / "skills"
+METRICS_DIR = ROOT / "skills"
 
 
 def _skill_name(skill: Path) -> str | None:

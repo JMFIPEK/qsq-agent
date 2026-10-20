@@ -3,5 +3,7 @@ __pycache__/
 *.pyc
 runs/demo*
 data/raw_degraded/
-.claude/skills
+# skill links created by setup_skills.py (single source: skills/)
+.agents/
+.claude/
 .opencode/skills

@@ -68,7 +68,7 @@ def main(argv=None) -> int:
         sp.add_argument("--run", required=True, help="run directory")
         if name == "inspect":
             _add_sources(sp)
-            sp.add_argument("--metric", required=True, help="metric skill name (folder under .agents/skills/)")
+            sp.add_argument("--metric", required=True, help="metric skill name (folder under skills/)")
         if name == "plan":
             sp.add_argument("--grid-step", type=float, default=None)
         if name == "answer":

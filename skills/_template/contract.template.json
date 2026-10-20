@@ -1,5 +1,5 @@
 {
-  "$comment": "Contract skeleton for a new metric. Copy to .agents/skills/<skill-name>/contract.json (named .template.json so the registry skips it) and fill in; see .agents/skills/qsq-accel-error/contract.json (simple) and .agents/skills/qsq-iso18571/contract.json (rating with sub-scores) for complete examples. Supported by the core: alignment.method reference_command_match | command_log_match | none; presentation table sources operations | decisions | signal_mapping | findings | results.rows | results.summary; figure kinds overlay | error_over_time | rating_subscores. Units: see qsq_core/units.py.",
+  "$comment": "Contract skeleton for a new metric. Copy to skills/<skill-name>/contract.json (named .template.json so the registry skips it) and fill in; see skills/qsq-accel-error/contract.json (simple) and skills/qsq-iso18571/contract.json (rating with sub-scores) for complete examples. Supported by the core: alignment.method reference_command_match | command_log_match | none; presentation table sources operations | decisions | signal_mapping | findings | results.rows | results.summary; figure kinds overlay | error_over_time | rating_subscores. Units: see qsq_core/units.py.",
   "id": "<...>",
   "version": "<...>",
   "name": "<...>",
