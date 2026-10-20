@@ -1,8 +1,8 @@
-"""Build the validation case: input/reference, input/simulation and validation/expected.json.
+"""Build the validation case: input/simulation and validation/expected.json from input/reference.
 
-Two real comma.ai drives are used twice. input/reference holds them unchanged. input/simulation
-holds a copy of the same drives that was manipulated on purpose, the way data from another tool
-or logger typically differs. Because the "simulation" is the reference in disguise, the correct
+Two real comma.ai drives are used twice. input/reference holds them unchanged (the originals);
+input/simulation holds a copy of the same drives that was manipulated on purpose, the way data
+from another tool or logger typically differs. Because the "simulation" is the reference in disguise, the correct
 preparation is known: after the agent undid the manipulations, the prepared simulation must
 match the original reference up to the resampling error, and the error metric must be close to
 zero. validation/expected.json records every manipulation; the agent must never read it.
@@ -14,7 +14,7 @@ Manipulations of the simulation copy:
   4. column names changed; a second acceleration candidate (a_imu, m/s^2) is kept, so the agent
      has to ask which one is the longitudinal acceleration
 
-    python data/make_validation_case.py
+    python validation/make_case.py
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "data" / "raw" / "reference"
+SRC = ROOT / "input" / "reference"
 OFFSETS_S = {"0a7f2b1e_a2fd543d25_5_0": 0.86, "ed5922e0_721b6e4d43_4_0": 0.40}
 G = 9.80665
 TIME_BASE_MS = 52_340
@@ -66,11 +66,11 @@ def resampling_rmse(ref: pd.DataFrame) -> float:
 
 def main() -> None:
     inp, val = ROOT / "input", ROOT / "validation"
-    for d in (inp / "reference", inp / "simulation", val):
+    for d in (inp / "simulation", val):
         d.mkdir(parents=True, exist_ok=True)
     expected = {
         "$comment": "Ground truth of the validation case. The agent must not read this folder.",
-        "original_source": "data/raw/reference",
+        "original_source": "input/reference",
         "cases": {},
         "mapping": {"accel_long_mps2": {"REFERENCE": "a_real", "SIMULATION": "ax_g"},
                     "throttle": {"REFERENCE": "throttle", "SIMULATION": "gas_pct"},
@@ -91,7 +91,6 @@ def main() -> None:
     for case, off in OFFSETS_S.items():
         src = SRC / f"{case}.csv"
         ref = pd.read_csv(src)
-        (inp / "reference" / src.name).write_bytes(src.read_bytes())
         manipulate(ref, off).to_csv(inp / "simulation" / src.name, index=False, float_format="%.6f")
         expected["cases"][case] = {"offset_s": off, "original_sha256": sha256(src),
                                    "resampling_rmse_m_s2": round(resampling_rmse(ref), 6)}
@@ -99,7 +98,7 @@ def main() -> None:
         "REFERENCE": {"type": "DatasetReference", "name": "comma.ai commaCarSegments, real Hyundai Ioniq 5 drives (MIT)",
                       "url": "https://huggingface.co/datasets/commaai/commaCarSegments", "license": "MIT"},
         "SIMULATION": {"type": "Simulation", "name": "Validation case: the same drives, manipulated on purpose "
-                       "(see data/make_validation_case.py)"}}, indent=2), encoding="utf-8")
+                       "(see validation/make_case.py)"}}, indent=2), encoding="utf-8")
     (val / "expected.json").write_text(json.dumps(expected, indent=2), encoding="utf-8")
     print(f"wrote {inp} and {val / 'expected.json'}")
 

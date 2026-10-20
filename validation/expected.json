@@ -1,6 +1,6 @@
 {
   "$comment": "Ground truth of the validation case. The agent must not read this folder.",
-  "original_source": "data/raw/reference",
+  "original_source": "input/reference",
   "cases": {
     "0a7f2b1e_a2fd543d25_5_0": {
       "offset_s": 0.86,

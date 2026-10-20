@@ -1,10 +1,13 @@
-"""Make the skills in skills/ visible to agent harnesses, without copies.
+"""Set up the QSQ agent: install the Python requirements and make the skills in skills/ visible
+to agent harnesses, without copies.
 
-skills/ is the single source. This script creates the folders each harness scans and links their
-skills/ subfolder to it (a junction on Windows, needs no admin rights; a symlink elsewhere). The
-links are local and not tracked by git. Run it once after cloning:
+Requirements go into the Python that runs this script (use the venv you will start the harness
+with). skills/ is the single source of the skills: the script creates the folders each harness
+scans and links their skills/ subfolder to it (a junction on Windows, needs no admin rights; a
+symlink elsewhere). The links are local and not tracked by git. Run it once after cloning:
 
-    python setup_skills.py
+    python setup_agent.py                 # requirements + skill links
+    python setup_agent.py --no-install    # skill links only
 
 | Link                              | Read by                                              |
 |-----------------------------------|------------------------------------------------------|
@@ -57,7 +60,15 @@ def exclude_locally(pattern: str) -> None:
         p.write_text("\n".join([*lines, pattern]) + "\n", encoding="utf-8")
 
 
+def install_requirements() -> None:
+    in_venv = sys.prefix != getattr(sys, "base_prefix", sys.prefix)
+    print(f"Installing requirements.txt into {sys.executable}" + ("" if in_venv else " (no venv active)"))
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", str(ROOT / "requirements.txt")], check=True)
+
+
 def main() -> None:
+    if "--no-install" not in sys.argv:
+        install_requirements()
     links = [ROOT / ".agents" / "skills", ROOT / ".claude" / "skills", ROOT / ".opencode" / "skills"]
     top = git("rev-parse", "--show-toplevel")
     if top:

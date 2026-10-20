@@ -7,6 +7,6 @@
   },
   "SIMULATION": {
     "type": "Simulation",
-    "name": "Validation case: the same drives, manipulated on purpose (see data/make_validation_case.py)"
+    "name": "Validation case: the same drives, manipulated on purpose (see validation/make_case.py)"
   }
 }

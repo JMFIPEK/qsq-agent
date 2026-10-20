@@ -2,7 +2,7 @@
 
 Lives in its metric folder next to contract.json and SKILL.md; the core loads it via the contract. It reads only the prepared folder, checks the
 contract preconditions, computes the rating and nothing else. Same prepared input + same
-parameters = same output (the calculator is re-run in the demo to show this).
+parameters = same output.
 """
 
 from __future__ import annotations

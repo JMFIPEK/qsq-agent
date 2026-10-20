@@ -2,12 +2,11 @@
 
 Worked example for the agentic / skill-based wrapper proposed in issue #46. Next steps: see
 [docs/roadmap.md](docs/roadmap.md).
-Layout: all skills in `skills/`: a **main skill** (overview) and **one folder per metric**
-(metric skill + contract + calculator), plus a **shared core**. Two metrics so far: a simple **acceleration error** (RMSE,
-bias, max abs error) and the **ISO/TS 18571** objective rating, both on longitudinal vehicle
-dynamics.
 
-![Architecture](figures/qsq_agent_mvp_architecture.png)
+All skills live in `skills/`: a **main skill** (overview) and **one folder per metric** (metric
+skill + contract + calculator), plus a **shared core**. Two metrics so far: a simple
+**acceleration error** (RMSE, bias, max abs error) and the **ISO/TS 18571** objective rating, both
+on longitudinal vehicle dynamics.
 
 ## Idea in one paragraph
 
@@ -43,25 +42,15 @@ Development/qsq-agent/
 │  ├ qsq/                     main skill: overview, shared workflow of the metric skills, must-nots
 │  ├ qsq-accel-error/         simple error metric: SKILL.md, DESCRIPTION.md, contract.json, calculator.py
 │  ├ qsq-iso18571/            ISO/TS 18571 rating: SKILL.md, contract.json, calculator.py
-│  └ _template/               DESCRIPTION.md + contract skeleton for a new metric (no SKILL.md, not a skill)
-├ .opencode/commands/         /qsq, /qsq-accel-error, /qsq-iso18571 for opencode
-├ setup_skills.py             links .agents, .claude, .opencode and .hermes skill folders to skills/
+│  └ _template/               contract skeleton + DESCRIPTION.md for a new metric (not a skill)
+├ qsq_core/                   shared by all metrics: toolbox, units, views, gates, registry, report, audit, CLI
 ├ input/                      reference/ and simulation/ (validation case), sources.json
-├ qsq_core/                   shared by all metrics
-│  ├ toolbox.py               inspect, plan, quality check, units, alignment, prepare (+ operations log)
-│  ├ units.py                 unit families and unit inference
-│  ├ present.py               views for gate 1 and results, driven by the contract's presentation block
-│  ├ gates.py                 human approval gates, bound to data hashes
-│  ├ metrics.py               metric registry, loads calculators via their contract
-│  ├ report.py                QSQ report (JSON, Markdown)
-│  ├ audit.py                 audit.jsonl
-│  └ cli.py                   one command per tool
-├ validation/                 ground truth of the validation case + check_run.py (the agent must not read it)
-├ data/                       raw/reference (original comma.ai drives), make_validation_case.py
-├ runs/2026-10-14_comma_vs_sim/   ISO 18571 example run from the kickoff, all artifacts except prepared data
-├ docs/roadmap.md
+├ validation/                 make_case.py, expected.json (ground truth), check_run.py; the agent must not read it
+├ .opencode/commands/         /qsq, /qsq-accel-error, /qsq-iso18571 for opencode
+├ setup_agent.py              installs requirements.txt, links the harness skill folders to skills/
 ├ demo.py                     validation case end to end, plus the check against the ground truth
-└ figures/
+├ docs/roadmap.md
+└ requirements.txt
 ```
 
 | Part | Role in issue #46 |
@@ -70,21 +59,37 @@ Development/qsq-agent/
 | `skills/<metric skill>/` | **One self-contained unit per metric**, owned by its subgroup: the **contract** (signals with units, plausible ranges and candidate columns, alignment method, preconditions, parameters, outputs, **presentation**), the **metric skill** (domain rules, typical questions) and the **calculator**. |
 | `qsq_core/` | **Shared core**, written once. It contains no metric- or dataset-specific names; those live in the contract and in `input/sources.json`. |
 
-## The contract's presentation block
+## Setup
 
-`presentation.gate_preparation` and `presentation.results` list tables and figures. Each table
-names a data source (`operations`, `signal_mapping`, `findings`, `decisions`, `results.rows`,
-`results.summary`), the columns and an optional filter. Each figure names a kind the core can draw
-(`overlay`, `error_over_time`, `rating_subscores`) and its signals. The results view also carries
-fixed interpretation rules, and both views carry the question the agent asks. `present` writes
-`runs/<run>/views/<view>.md` plus PNGs; the agent shows them as they are.
+```bash
+python -m venv .venv
+.venv/Scripts/python setup_agent.py
+```
+
+`setup_agent.py` installs `requirements.txt` into the Python that runs it (`--no-install` skips
+this) and links the folders the harnesses scan to `skills/` (junction on Windows, symlink
+elsewhere; not tracked by git), so there is only one copy to maintain:
+
+| Link | Read by |
+|---|---|
+| `.agents/skills` | harness-neutral location (e.g. opencode) |
+| `.claude/skills` | Claude Code |
+| `.opencode/skills` | opencode (lists every skill once, even with several links) |
+| `<git root>/.hermes/skills` | Hermes; its project root is the git root, run `hermes skills trust` once |
+
+Start the harness in `Development/qsq-agent/` with the venv active, so its `python` has the
+requirements. In opencode, skills are loaded by the agent, not typed as `/` commands;
+`.opencode/commands/` adds `/qsq`, `/qsq-accel-error` and `/qsq-iso18571`, which load the matching
+skill. Hermes offers every skill as a slash command by itself.
+
+Without a harness: `.venv/Scripts/python demo.py` runs the validation case end to end.
 
 ## Validation case: is the agent doing it right?
 
-Built by `data/make_validation_case.py` from two real comma.ai drives (commaCarSegments, MIT, real
+Built by `validation/make_case.py` from two real comma.ai drives (commaCarSegments, MIT, real
 Hyundai Ioniq 5, 100 Hz):
 
-- `input/reference/`: the two drives, unchanged.
+- `input/reference/`: the two drives, unchanged (the originals).
 - `input/simulation/`: **the same drives, manipulated on purpose**: log starts 0.86 s / 0.40 s
   earlier, resampled to 50 Hz, time in ms with a logger base offset, acceleration in g, pedals in
   %, speed in km/h, columns renamed, and a second acceleration candidate (`a_imu`) kept.
@@ -101,66 +106,45 @@ What the agent has to do on its way there: answer two questions with the user (w
 the acceleration, on both sides), report four unit conversions and the 50 Hz resampling as
 warnings, find the offsets from the pedal commands, and show all 28 operations at gate 1.
 
-## Run it
+## The contract's presentation block
+
+`presentation.gate_preparation` and `presentation.results` list tables and figures. Each table
+names a data source (`operations`, `signal_mapping`, `findings`, `decisions`, `results.rows`,
+`results.summary`), the columns and an optional filter. Each figure names a kind the core can draw
+(`overlay`, `error_over_time`, `rating_subscores`) and its signals. The results view also carries
+fixed interpretation rules, and both views carry the question the agent asks. `present` writes
+`runs/<run>/views/<view>.md` plus PNGs; the agent shows them as they are.
+
+## Step by step (what the skills call)
 
 ```bash
-python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements.txt
-.venv/Scripts/python demo.py
+python -m qsq_core.cli overview
+python -m qsq_core.cli inspect --run runs/my_run --metric qsq-accel-error
+python -m qsq_core.cli plan    --run runs/my_run
+python -m qsq_core.cli check   --run runs/my_run      # questions / errors / warnings
+python -m qsq_core.cli answer  --run runs/my_run --id map_accel_long_mps2_SIMULATION --value ax_g
+python -m qsq_core.cli prepare --run runs/my_run
+python -m qsq_core.cli present --run runs/my_run --view gate_preparation
+python -m qsq_core.cli gate    --run runs/my_run --gate preparation --approver "Your Name"
+python -m qsq_core.cli run     --run runs/my_run
+python -m qsq_core.cli present --run runs/my_run --view results
+python -m qsq_core.cli gate    --run runs/my_run --gate report --approver "Your Name"
+python -m qsq_core.cli report  --run runs/my_run
+python validation/check_run.py runs/my_run
 ```
 
-**With an agent harness:** the skills live in `skills/`. Run the setup once after cloning; it
-creates the folders the harnesses scan and links them to `skills/` (junction on Windows, symlink
-elsewhere; not tracked by git), so there is only one copy to maintain:
+Runs are written to `runs/` (not tracked by git).
 
-```bash
-python setup_skills.py
-```
-
-| Link | Read by |
-|---|---|
-| `.agents/skills` | harness-neutral location (e.g. opencode) |
-| `.claude/skills` | Claude Code |
-| `.opencode/skills` | opencode (lists every skill once, even with several links) |
-| `<git root>/.hermes/skills` | Hermes; its project root is the git root, run `hermes skills trust` once |
-
-Start the harness in `Development/qsq-agent/` with the venv active, so its `python` has the
-requirements. In opencode, skills are loaded by the agent, not typed as `/` commands;
-`.opencode/commands/` adds `/qsq`, `/qsq-accel-error` and `/qsq-iso18571`, which load the matching
-skill. Hermes offers every skill as a slash command by itself.
-
-Step by step, as an agent (any harness with a shell, pointed at `skills/qsq/SKILL.md`) or a human does it:
-
-```bash
-.venv/Scripts/python -m qsq_core.cli overview
-.venv/Scripts/python -m qsq_core.cli inspect --run runs/my_run --metric qsq-accel-error
-.venv/Scripts/python -m qsq_core.cli plan    --run runs/my_run
-.venv/Scripts/python -m qsq_core.cli check   --run runs/my_run      # questions / errors / warnings
-.venv/Scripts/python -m qsq_core.cli answer  --run runs/my_run --id map_accel_long_mps2_SIMULATION --value ax_g
-.venv/Scripts/python -m qsq_core.cli prepare --run runs/my_run
-.venv/Scripts/python -m qsq_core.cli present --run runs/my_run --view gate_preparation
-.venv/Scripts/python -m qsq_core.cli gate    --run runs/my_run --gate preparation --approver "Your Name"
-.venv/Scripts/python -m qsq_core.cli run     --run runs/my_run
-.venv/Scripts/python -m qsq_core.cli present --run runs/my_run --view results
-.venv/Scripts/python -m qsq_core.cli gate    --run runs/my_run --gate report --approver "Your Name"
-.venv/Scripts/python -m qsq_core.cli report  --run runs/my_run
-.venv/Scripts/python validation/check_run.py runs/my_run
-```
-
-## ISO/TS 18571 example (kickoff, 14.10.2026)
+## ISO/TS 18571 metric
 
 ISO/TS 18571:2024 objective rating, implementation
 [openvt.eu/validation-metrics/ISO18571](https://openvt.eu/validation-metrics/ISO18571)
-(PyPI `objective-rating-metrics==1.3`, MIT, Vehicle Safety Institute TU Graz), 4 urban comma.ai
-drives vs an Ioniq 5 vehicle model replaying the recorded pedal and steering trace. Result:
-longitudinal acceleration mean R = 0.71 (fair), speed 0.50 (poor); see
-`runs/2026-10-14_comma_vs_sim/`. The simulation data is not part of this repository, so the
-example cannot be re-run from here. After the restructuring to the current contract schema, a
-re-run on the original simulation data gave identical ratings for all 8 case/signal pairs.
-
-This metric aligns with a **command log** next to the simulation (`command_log_match`), because
-the closed-loop pedal wrapper changes the pedal values. On the validation case the overview
-reports it as not applicable (no command log, simulation columns not among its candidates).
+(PyPI `objective-rating-metrics==1.3`, MIT, Vehicle Safety Institute TU Graz). At the kickoff
+(14.10.2026) it rated 4 urban comma.ai drives against an Ioniq 5 vehicle model replaying the
+recorded pedal and steering trace: longitudinal acceleration mean R = 0.71 (fair), speed 0.50
+(poor). That simulation data is not in this repository. The metric aligns with a **command log**
+next to the simulation (`command_log_match`), because the closed-loop pedal wrapper changes the
+pedal values; on the validation case the overview therefore reports it as not applicable.
 
 ## Mapping to the open questions of issue #46
 
@@ -171,8 +155,8 @@ reports it as not applicable (no command log, simulation columns not among its c
    sample rates, candidate column names and the alignment method, which the contract adds on top
    of `SEQUENCE_1D`.
 3. *Mandatory vs optional:* only `grid_step_s` is mandatory in both contracts.
-4. *Per domain:* this covers vehicle dynamics only; other domains add their own
-   metric skill folders with the same contract skeleton.
+4. *Per domain:* this covers vehicle dynamics only; other domains add their own metric skill
+   folders with the same contract skeleton.
 5. *Invocation:* the contract names the calculator function; the core loads it, the CLI wraps it.
 6. *What does the user see?* Defined per metric in the contract (`presentation`), so a subgroup
    decides it together with the metric.
