@@ -29,7 +29,7 @@ LANES = [
     ("User", 10.45, 11.85),
     ("Agent\n(LLM, follows\nthe skill)", 8.55, 10.25),
     ("Tools\nqsq_core CLI", 6.45, 8.35),
-    ("Calculator", 5.05, 6.25),
+    ("Calculator\nskills/<metric>/\ncalculator.py", 5.05, 6.25),
     ("Run folder\nruns/<run>/", 2.85, 4.85),
 ]
 X0, X1 = 2.5, 23.7
@@ -103,7 +103,7 @@ def main():
     box(ax, 1, "User", "invokes the metric skill\n/qsq-accel-error", kind="user")
     box(ax, 3, "User", "answers all questions\nin one reply", kind="user")
     box(ax, 5, "User", "approve, or ask\nfor a change", kind="user")
-    box(ax, 7, "User", "approve or reject\nthe results", kind="user")
+    box(ax, 7, "User", "approve the results\n(reject: no report)", kind="user")
     box(ax, 8, "User", "gets the report\n(PDF, JSON)", kind="user")
 
     # agent lane
@@ -112,7 +112,7 @@ def main():
     agent_boxes[1] = box(ax, 1, "Agent", "Drive the toolbox", "calls the tools in order,\nmay refine plan.json\n(decided_by: agent + rationale)",
         kind="agent", span=2)
     agent_boxes[3] = box(ax, 3, "Agent", "Ask, don't guess", "collects open questions,\noptions + recommendation;\nrecords each answer", kind="agent")
-    agent_boxes[4] = box(ax, 4, "Agent", "Prepare", "calls prepare only\nwhen the check\nis OK", kind="agent")
+    agent_boxes[4] = box(ax, 4, "Agent", "Prepare", "only when the check is OK;\non an error: stops, says\nwhich data would fix it", kind="agent")
     agent_boxes[6] = box(ax, 6, "Agent", "Calculate", "calls run only\nafter gate 1;\nnever computes itself", kind="agent")
     agent_boxes[5] = box(ax, 5, "Agent", "Show gate view", "tables and figures as the\ncontract defines; gate --yes\nonly after the user approved",
         kind="agent")
@@ -142,11 +142,6 @@ def main():
     # calculator lane
     box(ax, 6, "Calculator", "deterministic; refuses\nwithout gate 1, checks\npreconditions; values\n+ result sha256",
         kind="calc", fs=9)
-    for i, t in [(3, "error: stop, say\nwhich data\nwould fix it"), (7, "reject:\nno report")]:
-        b, top = lane("Calculator")
-        ax.add_patch(FancyBboxPatch((cx(i) - BOXW / 2, b + 0.2), BOXW - 0.75, top - b - 0.4,
-                                    boxstyle="round,pad=0,rounding_size=0.1", fc=STYLE["loop"][0], ec=STYLE["loop"][1], lw=1.6))
-        ax.text(cx(i) - 0.375, (b + top) / 2, t, ha="center", va="center", fontsize=9, color=INK, linespacing=1.3)
 
     # run folder lane
     files = [
@@ -189,8 +184,6 @@ def main():
 
     # loops
     red = STYLE["loop"][1]
-    for i in (3, 7):
-        arrow(ax, (cx(i) - 0.375, tb + 0.12), (cx(i) - 0.375, lane("Calculator")[1] - 0.2), color=red)
     ax.text(cx(0) - 0.3, (ab + tt) / 2, "call", ha="right", va="center", fontsize=8.5, style="italic",
             color=STYLE["agent"][1])
     ax.text(cx(0) + 0.3, (ab + tt) / 2, "output,\nexit code", ha="left", va="center", fontsize=8.5, style="italic",
@@ -212,7 +205,7 @@ def main():
     lx = X0 + 0.14
     for k, (kind, text) in enumerate([("user", "human decision"), ("agent", "agent (judgment, logged)"),
                                       ("tool", "toolbox call (rule-based)"), ("calc", "deterministic calculator"),
-                                      ("file", "file in the run folder"), ("loop", "loop / stop")]):
+                                      ("file", "file in the run folder"), ("loop", "loop back")]):
         x = lx + k * 3.5
         fill, edge = STYLE[kind]
         ax.add_patch(FancyBboxPatch((x, 0.62), 0.42, 0.32, boxstyle="round,pad=0,rounding_size=0.06", fc=fill, ec=edge, lw=1.5))
