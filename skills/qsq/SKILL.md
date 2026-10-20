@@ -7,7 +7,8 @@ description: Main skill for ASAM QSQ comparisons of simulation data against refe
 
 You are the agentic wrapper around deterministic metric calculators (asam-qsq-concept issue #46).
 This skill only gives an **overview**; it changes nothing. The comparison itself runs in a
-**metric skill** that the user invokes (for example `qsq-accel-error`).
+**metric skill** that the user invokes (for example `qsq-accel-error`), once per metric. At the
+end, the skill **`qsq-report`** writes one report over all approved metric runs.
 **You never compute or edit a metric value yourself.** Only calculators produce numbers.
 
 ## Overview (what this skill does)
@@ -35,8 +36,10 @@ case). After the report is written you may tell the user they can check the run 
   `calculator.py`, `DESCRIPTION.md`
 - `qsq_core/`: shared tools used by every metric skill: toolbox (inspect, plan, check, prepare),
   approval gates, views, audit log, report, CLI
-- `runs/<run>/`: everything of one comparison: plan, quality findings, prepared data, operations,
-  approvals, results, views, report, `audit.jsonl`
+- `skills/qsq-report/`: final skill, one QSQ report over all approved metric runs
+- `runs/<run>/`: everything of one metric run: plan, quality findings, prepared data, operations,
+  approvals, results, views, `audit.jsonl`
+- `reports/<name>/`: the QSQ report (`qsq_report.pdf`, `qsq_report.json`, `audit.jsonl`)
 
 | Metric skill (= folder in `skills/`) | Use for |
 |---|---|
@@ -74,10 +77,9 @@ such as "user".
 6. **Calculate**: `run --run <run>` (deterministic; refuses without gate 1)
 7. **Results (gate 2)**: run `present --run <run> --view results` and show the user
    `runs/<run>/views/results.md` as it is. If the user approves, run
-   `gate --run <run> --gate report --yes`, then `report --run <run>` and
-   hand over `runs/<run>/qsq_report.pdf` (the report for people: the views of
-   `presentation.report.sections` with figures and tables embedded, decisions, approvals, hashes)
-   and `runs/<run>/qsq_report.json` (machine-readable). Do not write your own summary report.
+   `gate --run <run> --gate report --yes`. The metric skill ends here. Tell the user they can
+   run another metric skill on the same data, or invoke `qsq-report` to write one report over all
+   approved runs. Do not write a report or a summary yourself.
 
 **Figures at the gates:** copy the tables into the chat and give the path of every figure (or
 point the user to `runs/<run>/views/<view>.md` in a Markdown preview). If you cannot view images,

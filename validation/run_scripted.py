@@ -2,8 +2,9 @@
 
 Use it after changes to qsq_core or a calculator. Rebuilds input/simulation from input/reference, shows the overview, runs the qsq-accel-error metric skill
 workflow with the answers a user would give, approves both gates as 'demo approver', re-runs the
-calculator to show the result hash is identical, and finally checks the run against the ground
-truth in validation/expected.json.
+calculator to show the result hash is identical, writes the QSQ report (skill qsq-report) to
+reports/scripted_validation, and finally checks the run against the ground truth in
+validation/expected.json.
 
     python validation/run_scripted.py
 """
@@ -50,7 +51,7 @@ def main():
     second = json.loads(Path(RUN, "results.json").read_text())["result_sha256"]
     print(f"\ndeterminism: {'identical' if first == second else 'DIFFERENT'} result hash ({first[:16]})")
     cli("gate", "--run", RUN, "--gate", "report", "--approver", "demo approver", "--yes")
-    cli("report", "--run", RUN)
+    cli("report", "--runs", RUN, "--out", "reports/scripted_validation")     # skill qsq-report
 
     print("\n================ check against the ground truth ================")
     sys.exit(subprocess.run([PY, "validation/check_run.py", RUN]).returncode)

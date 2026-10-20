@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 runs/
+reports/
 # created by setup_agent.py (single source: skills/)
 .agents/
 .claude/

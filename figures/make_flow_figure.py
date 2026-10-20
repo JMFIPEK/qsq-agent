@@ -18,7 +18,6 @@ STYLE = {
     "user": ("#e3f2ea", "#3a9a5b"),
     "agent": ("#fdf0e3", "#d97b29"),
     "tool": ("#f6f7f9", "#8a929c"),
-    "calc": ("#e6eef8", "#2f6db5"),
     "file": ("#ffffff", "#b4bac2"),
     "loop": ("#fbe7e6", "#c8402f"),
 }
@@ -29,10 +28,10 @@ LANES = [
     ("User", 10.45, 11.85),
     ("Agent\n(LLM, follows\nthe skill)", 8.55, 10.25),
     ("Tools\nqsq_core CLI", 6.45, 8.35),
-    ("Run folder\nruns/<run>/", 4.25, 6.25),
+    ("Files\nruns/<run>/,\nreports/<name>/", 4.25, 6.25),
 ]
 X0, X1 = 2.5, 23.7
-STEPS = ["Overview", "Inspect", "Plan", "Check", "Prepare", "Gate 1", "Calculate", "Gate 2", "Report"]
+STEPS = ["Overview", "Inspect", "Plan", "Check", "Prepare", "Gate 1", "Calculate", "Gate 2", "QSQ report"]
 COLW = (X1 - X0) / len(STEPS)
 BOXW = COLW - 0.28
 
@@ -78,13 +77,14 @@ def main():
     ax.axis("off")
     fig.patch.set_facecolor("white")
 
-    ax.text(0.4, 13.1, "QSQ agent MVP: what happens in one comparison", fontsize=21, weight="bold", color=INK)
+    ax.text(0.4, 13.1, "QSQ agent MVP: from the data to the QSQ report", fontsize=21, weight="bold", color=INK)
     ax.text(0.4, 12.72, "The agent sets the order and calls each tool; the tools never call each other, they only "
             "share the files in the run folder. Only the calculator produces numbers.", fontsize=12.5, color=MUTED)
 
     # skill brackets
     for i0, i1, text, color in [(0, 0, "main skill qsq (read only)", "#5b6470"),
-                                (1, 8, "metric skill invoked by the user, e.g. qsq-accel-error or qsq-iso18571", STYLE["agent"][1])]:
+                                (1, 7, "metric skill, once per metric (e.g. qsq-accel-error, qsq-iso18571)", STYLE["agent"][1]),
+                                (8, 8, "skill qsq-report", "#5b6470")]:
         xa, xb, y = cx(i0) - BOXW / 2, cx(i1) + BOXW / 2, 12.3
         ax.plot([xa, xa, xb, xb], [y - 0.12, y, y, y - 0.12], color=color, lw=1.6)
         ax.text((xa + xb) / 2, y + 0.06, text, ha="center", va="bottom", fontsize=11, weight="bold", color=color)
@@ -102,8 +102,8 @@ def main():
     box(ax, 1, "User", "invokes the metric skill\n/qsq-accel-error", kind="user")
     box(ax, 3, "User", "answers all questions\nin one reply", kind="user")
     box(ax, 5, "User", "approve, or ask\nfor a change", kind="user")
-    box(ax, 7, "User", "approve the results\n(reject: no report)", kind="user")
-    box(ax, 8, "User", "gets the report\n(PDF, JSON)", kind="user")
+    box(ax, 7, "User", "approve the results\n(reject: not reportable)", kind="user")
+    box(ax, 8, "User", "/qsq-report: confirms\nwhich runs to include", kind="user")
 
     # agent lane
     agent_boxes = {}
@@ -116,9 +116,9 @@ def main():
     agent_boxes[5] = box(ax, 5, "Agent", "Show gate view", "tables and figures as the\ncontract defines; gate --yes\nonly after the user approved",
         kind="agent")
     agent_boxes[7] = box(ax, 7, "Agent", "Show results", "results view as it is;\nno own rounding,\nno pass/fail", kind="agent")
-    agent_boxes[8] = box(ax, 8, "Agent", "Hand over", "the PDF and JSON,\nno own summary", kind="agent")
+    agent_boxes[8] = box(ax, 8, "Agent", "Collect runs", "proposes the approved\nruns; hands over the\nreport, no own summary", kind="agent")
     # the agent drives the sequence (the tools never call each other)
-    order = [1, 3, 4, 5, 6, 7, 8]
+    order = [1, 3, 4, 5, 6, 7]
     for a, b in zip(order, order[1:]):
         x, y, w, h = agent_boxes[a]
         arrow(ax, (x + w, y + h / 2), (agent_boxes[b][0], y + h / 2))
@@ -133,10 +133,10 @@ def main():
         ("present + gate", "gate_preparation view;\napproval bound to the\nprepared-data sha256"),
         ("run", "executes calculator.py\nof the metric skill:\ndeterministic, refuses\nwithout gate 1; sha256"),
         ("present + gate", "results view;\napproval bound to\nthe results"),
-        ("report", "PDF from the same\nview blocks + JSON"),
+        ("runs + report", "one PDF + JSON over\nall approved runs;\nrefuses unapproved"),
     ]
     for i, (t, b) in enumerate(tools):
-        box(ax, i, "Tools", t, b, kind="calc" if t == "run" else "tool")
+        box(ax, i, "Tools", t, b, kind="tool")
 
 
     # run folder lane
@@ -148,10 +148,10 @@ def main():
         (5, "views/gate_\npreparation.md + PNG\napprovals.json"),
         (6, "results.json"),
         (7, "views/results.md + PNG\napprovals.json"),
-        (8, "qsq_report.pdf\nqsq_report.json"),
+        (8, "reports/<name>/\nqsq_report.pdf\nqsq_report.json"),
     ]
     for i, t in files:
-        box(ax, i, "Run folder", t, kind="file", fs=9.5)
+        box(ax, i, "Files", t, kind="file", fs=9.5)
 
     # audit bar
     ax.add_patch(FancyBboxPatch((X0 + 0.14, 3.45), X1 - X0 - 0.28, 0.55, boxstyle="round,pad=0,rounding_size=0.1",
@@ -164,9 +164,9 @@ def main():
     ub, ut = lane("User")
     ab, at = lane("Agent")
     tb, tt = lane("Tools")
-    fb, ft = lane("Run folder")
+    fb, ft = lane("Files")
     for i in range(9):
-        if i in (0, 1, 3, 5, 7):
+        if i in (0, 1, 3, 5, 7, 8):
             arrow(ax, (cx(i) - 0.3, ub + 0.12), (cx(i) - 0.3, at - 0.12), color=STYLE["user"][1])
         if i in (0, 3, 5, 7, 8):
             arrow(ax, (cx(i) + 0.3, at - 0.12), (cx(i) + 0.3, ub + 0.12), color=STYLE["agent"][1])
@@ -197,8 +197,8 @@ def main():
     # legend
     lx = X0 + 0.14
     for k, (kind, text) in enumerate([("user", "human decision"), ("agent", "agent (judgment, logged)"),
-                                      ("tool", "toolbox call (rule-based)"), ("calc", "deterministic calculation"),
-                                      ("file", "file in the run folder"), ("loop", "loop back")]):
+                                      ("tool", "toolbox call (rule-based)"),
+                                      ("file", "file written")]):
         x = lx + k * 3.5
         fill, edge = STYLE[kind]
         ax.add_patch(FancyBboxPatch((x, 2.22), 0.42, 0.32, boxstyle="round,pad=0,rounding_size=0.06", fc=fill, ec=edge, lw=1.5))

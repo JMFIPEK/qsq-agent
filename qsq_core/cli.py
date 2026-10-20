@@ -10,9 +10,10 @@
     python -m qsq_core.cli gate     --run runs/demo --gate preparation
     python -m qsq_core.cli run      --run runs/demo
     python -m qsq_core.cli gate     --run runs/demo --gate report
+    python -m qsq_core.cli runs                                  # runs and whether their results are approved
+    python -m qsq_core.cli report   --runs runs/demo runs/other --out reports/my_report
 
 --by / --approver default to $QSQ_USER, else the OS login name (Windows, macOS, Linux).
-    python -m qsq_core.cli report   --run runs/demo
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ import getpass
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 from . import gates, metrics, present, report, toolbox
@@ -72,7 +74,12 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("metrics", help="list the available metrics (one folder per metric)")
     _add_sources(sub.add_parser("overview", help="read-only overview of the input data and applicable metrics"))
-    for name in ("inspect", "plan", "check", "answer", "prepare", "present", "gate", "run", "report", "status"):
+    sp = sub.add_parser("runs", help="list the runs and whether their results are approved for a report")
+    sp.add_argument("--root", default="runs")
+    sp = sub.add_parser("report", help="one QSQ report over several runs with approved results")
+    sp.add_argument("--runs", nargs="+", required=True, help="run directories to include")
+    sp.add_argument("--out", default=None, help="report folder (default: reports/<date>_qsq_report)")
+    for name in ("inspect", "plan", "check", "answer", "prepare", "present", "gate", "run", "status"):
         sp = sub.add_parser(name)
         sp.add_argument("--run", required=True, help="run directory")
         if name == "inspect":
@@ -99,6 +106,24 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "overview":
         return overview(a.reference, a.simulation)
+    if a.cmd == "runs":
+        for r in report.list_runs(a.root):
+            print(f"{r['run']:40} {r['metric']:18} cases={r['cases']}  {r['state']}"
+                  + (f" at {r['approved_at']}, result {r['result_sha256']}" if r["approved_at"] else ""))
+            print(f"{'':40} reference={r['reference']}  simulation={r['simulation']}")
+        return 0
+    if a.cmd == "report":
+        out = a.out or f"reports/{time.strftime('%Y-%m-%d')}_qsq_report"
+        try:
+            rep = report.build_report(a.runs, out)
+        except gates.GateError as e:
+            print(f"report refused: {e}")
+            return 3
+        for w in rep["warnings"]:
+            print(f"warning: {w}")
+        print(f"wrote {out}/qsq_report.pdf (figures and tables embedded) and {out}/qsq_report.json, "
+              f"{len(rep['comparisons'])} metric run(s)")
+        return 0
     run = a.run
     if getattr(a, "by", "") is None:
         a.by = _who()
@@ -172,16 +197,9 @@ def main(argv=None) -> int:
             extra = f" ({s['class']})" if s.get("class") else ""
             print(f"{s['signal']:18} {s['quantity']:14} mean {s['mean']:.4g}{extra}  min {s['min']:.4g}  max {s['max']:.4g}  n={s['n']}")
         print(f"result sha256 {res['result_sha256'][:16]}")
-    elif a.cmd == "report":
-        try:
-            report.build_report(run)
-        except gates.GateError as e:
-            print(f"report refused: {e}")
-            return 3
-        print(f"wrote {run}/qsq_report.pdf (figures and tables embedded) and {run}/qsq_report.json")
     elif a.cmd == "status":
         for f in ("inspection.json", "plan.json", "quality.json", "prepared/manifest.json", "approvals.json",
-                  "results.json", "qsq_report.json"):
+                  "results.json"):
             print(f"{'x' if Path(run, f).exists() else ' '} {f}")
     return 0
 
