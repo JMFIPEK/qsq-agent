@@ -1,0 +1,87 @@
+{
+  "$comment": "Contract for an RMSE over paired points (keyed table, no time axis). The rows of both roles are paired by a key column, never by row order.",
+  "id": "rmse-points",
+  "version": "0.1.0",
+  "name": "RMSE of paired point positions (x, y, z)",
+  "goal": "LOWER_IS_BETTER",
+  "implementation": {
+    "source": "skills/qsq-rmse/calculator.py (this repository)",
+    "dependencies": "numpy, pandas"
+  },
+  "inputs": {
+    "roles": ["REFERENCE", "SIMULATION"],
+    "pairing": "one CSV per case and role, paired by file name (without _runN / _simulated); rows paired by the key column",
+    "dataType": "POINT_LIST",
+    "key": {
+      "name": "point_id",
+      "description": "the same measured point in both roles",
+      "candidate_columns": ["Measurement ID", "measurement_id", "point_id", "id"]
+    },
+    "signals": [
+      {"name": "x_m", "role": "metric", "unit": "m", "required": true, "plausible_range": [-300.0, 300.0],
+       "candidate_columns": ["X1 (m)", "x_m", "x", "X (m)"]},
+      {"name": "y_m", "role": "metric", "unit": "m", "required": true, "plausible_range": [-300.0, 300.0],
+       "candidate_columns": ["Y1 (m)", "y_m", "y", "Y (m)"]},
+      {"name": "z_m", "role": "metric", "unit": "m", "required": true, "plausible_range": [-300.0, 300.0],
+       "candidate_columns": ["Z1 (m)", "z_m", "z", "Z (m)"]}
+    ],
+    "preconditions": {
+      "same_keys": "identical key column in both roles after preparation",
+      "finite_values": "no NaN or inf in the rated signals"
+    }
+  },
+  "parameters": {},
+  "outputs": {
+    "quantities": [
+      {"id": "rmse", "unit": "m", "formula": "sqrt(mean((p_sim - p_ref)^2)) per coordinate; 'all' = sqrt(mean of the squared errors of all coordinates)"}
+    ],
+    "aggregation": "per case, plus mean, min and max over cases",
+    "uncertainty": "not provided",
+    "status_codes": {"OK": "computed", "PRECONDITION_FAILED": "keys differ or values not finite", "INVALID_INPUT": "column missing"}
+  },
+  "presentation": {
+    "gate_preparation": {
+      "figures": [
+        {"id": "prepared_overlay", "kind": "overlay", "signals": ["x_m", "y_m", "z_m"],
+         "title": "Prepared data: point coordinates over the key, reference vs simulation"}
+      ],
+      "tables": [
+        {"id": "signal_mapping", "title": "Key, signal mapping and units", "source": "signal_mapping",
+         "columns": ["role", "signal", "column", "raw_unit", "factor", "decided_by"]},
+        {"id": "operations", "title": "All operations applied to the data", "source": "operations",
+         "columns": ["step", "case", "role", "operation", "parameters", "reason", "decided_by"]},
+        {"id": "findings", "title": "Warnings and notes from the quality check", "source": "findings",
+         "filter": {"severity": ["warn", "deviation", "info"]}, "columns": ["severity", "case", "message"]}
+      ],
+      "question": "Approve the prepared data and the QSQ file and run the metric? (approve / change)"
+    },
+    "results": {
+      "figures": [
+        {"id": "error_by_point", "kind": "error_over_time", "signal": "x_m", "bands": ["rmse"], "annotate": ["rmse"],
+         "title": "x error per point (simulation - reference)"}
+      ],
+      "tables": [
+        {"id": "per_case", "title": "Per case", "source": "results.rows", "columns": ["case", "signal", "status", "rmse", "points"]},
+        {"id": "summary", "title": "Over all cases", "source": "results.summary",
+         "columns": ["signal", "quantity", "unit", "mean", "min", "max", "n"]}
+      ],
+      "interpretation_rules": ["no pass/fail: thresholds depend on the use case and are set by the user"],
+      "question": "Approve these results for the QSQ report? (approve / reject)"
+    },
+    "report": {"format": "pdf", "sections": ["results", "gate_preparation"]}
+  },
+  "execution": {
+    "invocation": "python -m qsq_core.cli run --run <run_dir>",
+    "python_function": "skills/qsq-rmse/calculator.py:run_calculator",
+    "deterministic": true,
+    "requires_gate": "preparation"
+  },
+  "qsq": {
+    "$comment": "How the results go into the QSQ file. UCNs are not standardized yet.",
+    "metrics": [
+      {"ucn": "asam.net/qsq/metric/rmse", "implementation": "kit.edu/qsq-agent/metric/rmse/KeyedCSV",
+       "signal": "all", "quantity": "rmse"}
+    ]
+  },
+  "skill": "skills/qsq-rmse/SKILL.md"
+}

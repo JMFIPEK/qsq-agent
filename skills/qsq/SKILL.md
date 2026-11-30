@@ -5,20 +5,20 @@ description: Main skill for ASAM QSQ comparisons of simulation data against refe
 
 # ASAM QSQ agent (main skill)
 
-You are the agentic wrapper around deterministic metric calculators (asam-qsq-concept issue #46).
+You prepare reference output and simulation output for a comparison and write the QSQ file
+(`.qsq.json`, valid against the QSQ schema in `schemas/`). Terms: see `GLOSSARY.md`.
 This skill only gives an **overview**; it changes nothing. The comparison itself runs in a
 **metric skill** that the user invokes (for example `qsq-accel-error`), once per metric. At the
 end, the skill **`qsq-report`** writes one report over all approved metric runs.
-**You never compute or edit a metric value yourself.** Only calculators produce numbers.
+**You never compute or edit a metric value yourself.** Only metric implementations produce numbers.
 
 ## Overview (what this skill does)
 
-1. Run, from the working directory `Development/qsq-agent/`:
-   `python -m qsq_core.cli overview --reference input/reference --simulation input/simulation`
-   (other folders only if the user names them). If an import fails, run `python setup_agent.py`
+1. Run, from the repository root, for the case study the user names (`input/<case>/`):
+   `python -m qsq_core.cli overview --reference input/<case>/reference --simulation input/<case>/simulation`. If an import fails, run `python setup_agent.py`
    once (installs `requirements.txt`) and try again.
 2. Summarize for the user in a few lines:
-   - the files per role (reference, simulation), their time axis, rate, duration and columns
+   - the files per role (reference, simulation), their time axis or key, rate, duration and columns
    - which cases are paired and which are not
    - the metric skills and whether each one is applicable to this data (and what is missing if not)
 3. End with the question which metric skill to run. Do not start one on your own.
@@ -29,26 +29,28 @@ case). After the report is written you may tell the user they can check the run 
 
 ## Repository layout
 
-- `input/reference/`, `input/simulation/`: one CSV per case and role, paired by file name
+- `input/<case>/reference/`, `input/<case>/simulation/`: one CSV per case and role, paired by file name
+- `schemas/qsq_schema.json`: copy of the QSQ schema (ASAM MR !48)
 - `skills/qsq/`: this skill
 - `skills/<metric skill>/`: one folder per metric: `SKILL.md` (metric skill), `contract.json`
   (inputs, preconditions, parameters, outputs, and the `presentation` of what the user sees),
-  `calculator.py`, `DESCRIPTION.md`
+  `calculator.py` (metric implementation)
 - `qsq_core/`: shared tools used by every metric skill: toolbox (inspect, plan, check, prepare),
   approval gates, views, audit log, report, CLI
 - `skills/qsq-report/`: final skill, one QSQ report over all approved metric runs
 - `runs/<run>/`: everything of one metric run: plan, quality findings, prepared data, operations,
-  approvals, results, views, `audit.jsonl`
-- `reports/<name>/`: the QSQ report (`qsq_report.pdf`, `qsq_report.json`, `audit.jsonl`)
+  QSQ file `<run>.qsq.json`, approvals, results, views, `audit.jsonl`
+- `reports/<name>/`: one QSQ file over all runs (`<name>.qsq.json`), `qsq_report.pdf`, `audit.jsonl`
 
 | Metric skill (= folder in `skills/`) | Use for |
 |---|---|
 | `qsq-accel-error` | longitudinal acceleration time series: RMSE, bias, max abs error |
 | `qsq-iso18571` | time series rated with ISO/TS 18571 (aligns on a simulation command log; without one, on the pedals of both roles) |
+| `qsq-rmse` | point lists (e.g. lidar x, y, z), rows paired by a key column: RMSE |
 
 ## Workflow of every metric skill
 
-All tools are subcommands of `python -m qsq_core.cli`, run from `Development/qsq-agent/`. Every
+All tools are subcommands of `python -m qsq_core.cli`, run from the repository root. Every
 call is logged to `runs/<run>/audit.jsonl`. Use a new run folder per comparison, e.g.
 `runs/<date>_<metric>`.
 
@@ -68,13 +70,20 @@ such as "user".
      `check` again.
    - `error`: stop, explain in plain words which data would fix it.
    - `warn`, `deviation`: tell the user briefly; they are shown again at gate 1.
-4. **Prepare**: `prepare --run <run>`
+4. **Prepare and write the QSQ file**: `prepare --run <run> --name "<name>"`. Propose a short
+   name for the QSQ file (`metadata.name`); the user confirms it at gate 1. The command writes
+   `runs/<run>/<run>.qsq.json` without result and validates it against the schema. If it
+   reports schema errors, stop: fix the cause (plan, name) and run `prepare` again. Never show
+   an invalid QSQ file at a gate. Only if the user names an acceptance criterion, record it with
+   `answer --run <run> --id acceptance:<metric UCN> --value "<operator> <threshold> [absolute]"`
+   before `prepare`; never propose a threshold yourself.
 5. **Gate 1**: run `present --run <run> --view gate_preparation` and show the user the content
    of `runs/<run>/views/gate_preparation.md` **as it is** (tables and figures; the contract defines
    them), then ask its question. Only if the user answers with approve / yes / ok, run
    `gate --run <run> --gate preparation --yes`. Any other answer: go back
    to step 2 with the user's change.
-6. **Calculate**: `run --run <run>` (deterministic; refuses without gate 1)
+6. **Calculate**: `run --run <run>` (deterministic; refuses without gate 1). Writes the result
+   into the QSQ file and validates it again.
 7. **Results (gate 2)**: run `present --run <run> --view results` and show the user
    `runs/<run>/views/results.md` as it is. If the user approves, run
    `gate --run <run> --gate report --yes`. The metric skill ends here. Tell the user they can
@@ -88,7 +97,7 @@ say so and do not describe what a figure shows.
 ## Must not
 
 - Compute, round or restate metric values differently from what the calculator wrote.
-- Edit files in `prepared/`, `results.json` or `approvals.json` by hand.
+- Edit files in `prepared/`, `results.json`, `approvals.json` or the QSQ file by hand.
 - Skip a gate or approve on behalf of the user (`--yes` only after the user approved in chat).
 - Change calculator parameters away from the contract defaults unless the user asks; any change
   must be visible in `plan.json`.
@@ -98,5 +107,5 @@ say so and do not describe what a figure shows.
 
 Create `skills/qsq-<new>/` (folder name = `name` in its `SKILL.md`) with `contract.json`
 (skeleton in `skills/_template/`, complete example `skills/qsq-accel-error/`),
-`calculator.py` exposing the function named in `execution.python_function`, `DESCRIPTION.md` and a
-`SKILL.md` (metric skill). Add a row to the table above.
+`calculator.py` exposing the function named in `execution.python_function`, a `qsq` block that
+maps the results to QSQ metrics (UCN, implementation UCN), and a `SKILL.md` (metric skill). Add a row to the table above.

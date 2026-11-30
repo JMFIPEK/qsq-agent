@@ -1,7 +1,7 @@
-"""Build the validation case: input/simulation and validation/expected.json from input/reference.
+"""Build the validation case: input/vd-ioniq5/simulation and validation/expected.json from input/vd-ioniq5/reference.
 
-Two real comma.ai drives are used twice. input/reference holds them unchanged (the originals);
-input/simulation holds a copy of the same drives that was manipulated on purpose, the way data
+Two real comma.ai drives are used twice. input/vd-ioniq5/reference holds them unchanged (the originals);
+input/vd-ioniq5/simulation holds a copy of the same drives that was manipulated on purpose, the way data
 from another tool or logger typically differs. Because the "simulation" is the reference in disguise, the correct
 preparation is known: after the agent undid the manipulations, the prepared simulation must
 match the original reference up to the resampling error, and the error metric must be close to
@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "input" / "reference"
+SRC = ROOT / "input" / "vd-ioniq5" / "reference"
 OFFSETS_S = {"0a7f2b1e_a2fd543d25_5_0": 0.86, "ed5922e0_721b6e4d43_4_0": 0.40}
 G = 9.80665
 TIME_BASE_MS = 52_340
@@ -65,12 +65,12 @@ def resampling_rmse(ref: pd.DataFrame) -> float:
 
 
 def main() -> None:
-    inp, val = ROOT / "input", ROOT / "validation"
+    inp, val = ROOT / "input" / "vd-ioniq5", ROOT / "validation"
     for d in (inp / "simulation", val):
         d.mkdir(parents=True, exist_ok=True)
     expected = {
         "$comment": "Ground truth of the validation case. The agent must not read this folder.",
-        "original_source": "input/reference",
+        "original_source": "input/vd-ioniq5/reference",
         "cases": {},
         "mapping": {"accel_long_mps2": {"REFERENCE": "a_real", "SIMULATION": "ax_g"},
                     "throttle": {"REFERENCE": "throttle", "SIMULATION": "gas_pct"},

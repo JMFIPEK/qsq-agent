@@ -14,8 +14,8 @@
       "SIMULATION"
     ],
     "folders": {
-      "REFERENCE": "input/reference",
-      "SIMULATION": "input/simulation"
+      "REFERENCE": "input/vd-ioniq5/reference",
+      "SIMULATION": "input/vd-ioniq5/simulation"
     },
     "pairing": "one CSV per case and role, paired by file name (without _runN)",
     "dataType": "SEQUENCE_1D",
@@ -288,5 +288,28 @@
     "deterministic": true,
     "requires_gate": "preparation"
   },
-  "skill": "skills/qsq-accel-error/SKILL.md"
+  "skill": "skills/qsq-accel-error/SKILL.md",
+  "qsq": {
+    "$comment": "How the results go into the QSQ file: one metrics entry per value (the schema allows one number per metric). UCNs are not standardized yet.",
+    "metrics": [
+      {
+        "ucn": "asam.net/qsq/metric/rmse",
+        "implementation": "kit.edu/qsq-agent/metric/rmse/TimeSeriesCSV",
+        "signal": "accel_long_mps2",
+        "quantity": "rmse"
+      },
+      {
+        "ucn": "asam.net/qsq/metric/bias",
+        "implementation": "kit.edu/qsq-agent/metric/bias/TimeSeriesCSV",
+        "signal": "accel_long_mps2",
+        "quantity": "bias"
+      },
+      {
+        "ucn": "asam.net/qsq/metric/max-abs-error",
+        "implementation": "kit.edu/qsq-agent/metric/max-abs-error/TimeSeriesCSV",
+        "signal": "accel_long_mps2",
+        "quantity": "max_abs_error"
+      }
+    ]
+  }
 }

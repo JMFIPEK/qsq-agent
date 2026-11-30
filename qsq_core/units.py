@@ -15,6 +15,7 @@ FAMILIES: dict[str, dict[str, float]] = {
     "m/s": {"m/s": 1.0, "km/h": 1 / 3.6, "mph": 0.44704},
     "deg": {"deg": 1.0, "rad": 57.29577951308232},
     "-": {"-": 1.0, "%": 0.01},
+    "m": {"m": 1.0, "mm": 1e-3, "cm": 1e-2},
 }
 
 # column name suffix -> raw unit (longest suffix wins)
@@ -24,6 +25,7 @@ SUFFIXES: dict[str, str] = {
     "_mps": "m/s", "_kph": "km/h", "_kmh": "km/h", "_mph": "mph",
     "_deg": "deg", "_rad": "rad",
     "_pct": "%", "_percent": "%",
+    "_m": "m", "_mm": "mm", " (m)": "m", " (mm)": "mm", " (cm)": "cm",
 }
 
 

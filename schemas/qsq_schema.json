@@ -1,0 +1,233 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "description": "ASAM QSQ file definition. A QSQ file (.qsq.json) describes one or more comparisons between a simulation output and a reference output by means of a metric.",
+    "definitions": {
+        "DataSource": {
+            "type": "object",
+            "description": "Data that is passed to the metric implementation, either directly or after the processing step defined by 'preprocessing'.",
+            "properties": {
+                "preprocessing": {
+                    "type": "string",
+                    "description": "Processing step that is applied to the data before it is passed to the metric implementation. 'NOOP' means that no processing is needed because the data already corresponds to the expected input of the metric implementation. Other values name a processing step, for example, 'runApplication' or 'ConvertRosToCSV', whose parameters are given in 'params'."
+                },
+                "path": {
+                    "type": "string",
+                    "format": "uri-reference",
+                    "description": "Relative or absolute path to the data file or folder. Relative paths are resolved against the location of the QSQ file. For cross-platform compatibility, Unix-style paths are recommended."
+                },
+                "hash": {
+                    "type": "string",
+                    "description": "Hash of the data referenced by 'path', computed with the algorithm given in 'hashAlgorithm'. The hash makes the reference verifiable and reproducible.",
+                    "pattern": "^[0-9a-fA-F]+$"
+                },
+                "hashAlgorithm": {
+                    "type": "string",
+                    "description": "Algorithm used to compute 'hash'.",
+                    "enum": [
+                        "md5",
+                        "sha256"
+                    ]
+                },
+                "params": {
+                    "type": "object",
+                    "description": "Parameters of the processing step, for example, the path to an executable for 'runApplication'. The parameter names are specific to the processing step."
+                }
+            },
+            "required": [
+                "preprocessing"
+            ],
+            "dependencies": {
+                "hash": [
+                    "hashAlgorithm"
+                ]
+            }
+        }
+    },
+    "properties": {
+        "metadata": {
+            "type": "object",
+            "description": "The key meta information about the QSQ file, including its authorship and the tool that created it.",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "The display name of the QSQ file, such as 'Lidar detection comparison'."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "A concise summary of the purpose of the comparisons in two to three sentences."
+                },
+                "qsqVersion": {
+                    "type": "string",
+                    "description": "The version of the ASAM QSQ specification used, adhering to semantic versioning (for example, '1.0.0').",
+                    "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                },
+                "copyrights": {
+                    "type": "array",
+                    "description": "Indicates copyright details, including the year and copyright holder (for example, '\u00a9 2026 ACME Inc.').",
+                    "items": {
+                        "type": "string"
+                    },
+                    "minItems": 1
+                },
+                "license": {
+                    "type": "string",
+                    "description": "Describes the license for distribution of the QSQ file. Use an SPDX identifier for open-source licenses (for example, 'MIT'), or provide a URL or filename for proprietary licenses."
+                },
+                "authors": {
+                    "type": "array",
+                    "description": "Lists the author(s) of the QSQ file as a name, email, or company.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "minItems": 1
+                },
+                "creationDate": {
+                    "type": "string",
+                    "description": "The date and time of creation of the QSQ file, formatted as YYYYMMDDTHHMMSSZ according to ISO 8601 (for example, '20261106T101728Z').",
+                    "pattern": "^\\d{8}T\\d{6}Z$"
+                },
+                "creationTool": {
+                    "type": "string",
+                    "description": "Specifies the software or tool (and version) used to create the QSQ file (for example, 'qsq-runner 0.1.0')."
+                }
+            },
+            "required": [
+                "name",
+                "qsqVersion",
+                "authors"
+            ]
+        },
+        "comparisons": {
+            "type": "array",
+            "description": "Comparisons between a simulation output and a reference output. Each comparison applies one or more metric implementations.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "principle": {
+                        "type": "object",
+                        "description": "Measurement principle of the comparison, for example, the test procedure that defines how the reference output is acquired.",
+                        "properties": {
+                            "standardReference": {
+                                "type": "string",
+                                "format": "uri",
+                                "description": "URL linking a definition of the measurement principle, for example, a standard."
+                            },
+                            "description": {
+                                "type": "string",
+                                "description": "Free-text description of the measurement principle."
+                            }
+                        }
+                    },
+                    "reference": {
+                        "description": "Reference output that the simulation output is compared to.",
+                        "allOf": [
+                            {
+                                "$ref": "#/definitions/DataSource"
+                            }
+                        ]
+                    },
+                    "simulation": {
+                        "description": "Simulation output that is compared to the reference output.",
+                        "allOf": [
+                            {
+                                "$ref": "#/definitions/DataSource"
+                            }
+                        ]
+                    },
+                    "metrics": {
+                        "type": "array",
+                        "description": "Metrics that are applied in the comparison.",
+                        "items": {
+                            "type": "object",
+                            "description": "A metric and the implementation of the metric that is applied in the comparison, together with its acceptance criterion and its result.",
+                            "properties": {
+                                "ucn": {
+                                    "type": "string",
+                                    "description": "Unique class name (UCN) of the metric, for example, 'asam.net/qsq/metric/model-bias'. The UCN identifies the metric as a theoretical concept, independent of its implementation. It does not need to resolve to a valid URL, but it is unique and controlled by the owner of the domain.",
+                                    "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+(/[^/\\s]+)+$"
+                                },
+                                "implementation": {
+                                    "type": "string",
+                                    "description": "Unique class name (UCN) of the implementation of the metric, for example, 'example.com/myQsqRunner/metric/model-bias'. The UCN does not need to resolve to a valid URL, but it is unique and controlled by the provider of the implementation.",
+                                    "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+(/[^/\\s]+)+$"
+                                },
+                                "params": {
+                                    "type": "object",
+                                    "description": "Parameters of the metric implementation, for example, the column names of a CSV file. Parameter names starting with '$' refer to standardized parameters of the metric, for example, '$p' for the order of a p-norm. All other parameter names are specific to the implementation."
+                                },
+                                "acceptance": {
+                                    "type": "object",
+                                    "description": "Acceptance criterion for the metric. The comparison with this metric is accepted if 'reportedQuantification', or its absolute value if 'absolute' is true, fulfills 'operator' with respect to 'threshold'.",
+                                    "properties": {
+                                        "threshold": {
+                                            "type": "number",
+                                            "description": "Threshold that 'reportedQuantification' is compared to, in the unit of the metric."
+                                        },
+                                        "operator": {
+                                            "type": "string",
+                                            "description": "Relation that 'reportedQuantification' needs to fulfill with respect to 'threshold'. For example, 'less_equal' means that 'reportedQuantification' needs to be less than or equal to 'threshold'.",
+                                            "enum": [
+                                                "less",
+                                                "less_equal",
+                                                "equal",
+                                                "more",
+                                                "more_equal"
+                                            ]
+                                        },
+                                        "absolute": {
+                                            "type": "boolean",
+                                            "description": "If true, the absolute value of 'reportedQuantification' is compared to 'threshold', for example, to define a maximum deviation regardless of its sign.",
+                                            "default": false
+                                        }
+                                    },
+                                    "required": [
+                                        "threshold",
+                                        "operator"
+                                    ]
+                                },
+                                "result": {
+                                    "type": "object",
+                                    "description": "Result of the metric as produced by the metric implementation.",
+                                    "properties": {
+                                        "reportedQuantification": {
+                                            "type": "number",
+                                            "description": "Value of the metric. The unit is given by the metric definition."
+                                        },
+                                        "reportedUncertainty": {
+                                            "type": "number",
+                                            "description": "Uncertainty of 'reportedQuantification', in the same unit.",
+                                            "minimum": 0
+                                        }
+                                    },
+                                    "required": [
+                                        "reportedQuantification"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "ucn",
+                                "implementation"
+                            ]
+                        },
+                        "minItems": 1
+                    }
+                },
+                "required": [
+                    "reference",
+                    "simulation",
+                    "metrics"
+                ]
+            },
+            "minItems": 1
+        },
+        "customProperties": {
+            "type": "object",
+            "description": "Non-standardized properties for custom tools or tool chains."
+        }
+    },
+    "required": [
+        "metadata",
+        "comparisons"
+    ]
+}

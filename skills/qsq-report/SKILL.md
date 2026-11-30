@@ -1,13 +1,13 @@
 ---
 name: qsq-report
-description: Final skill of an ASAM QSQ comparison. Collects the metric runs whose results the user approved and writes one QSQ report (PDF for people, JSON machine-readable) that summarizes all calculated metrics. Invoked by the user after one or more metric skills (e.g. qsq-accel-error, qsq-iso18571).
+description: Final skill of an ASAM QSQ comparison. Collects the metric runs whose results the user approved and writes one QSQ file over all runs (validated) plus a PDF for people that summarizes all calculated metrics. Invoked by the user after one or more metric skills (e.g. qsq-accel-error, qsq-iso18571).
 ---
 
 # QSQ report
 
 Writes **one** report over all metric runs the user includes. It computes nothing and changes no
 run; it only collects what the calculators wrote and the user approved.
-Run every command from `Development/qsq-agent/`.
+Run every command from the repository root.
 
 ## Steps
 
@@ -20,9 +20,9 @@ Run every command from `Development/qsq-agent/`.
 3. `python -m qsq_core.cli report --runs <run> [<run> ...] --out reports/<date>_qsq_report`
    (refuses if a run's approval does not match its current results). Pass on any warning it
    prints, e.g. runs on different reference files or the same metric twice.
-4. Hand over `reports/<name>/qsq_report.pdf` (for people: an overview table of all metrics, then
-   per run its result and preparation views, decisions, approvals and hashes) and
-   `reports/<name>/qsq_report.json` (machine-readable, one `QsqComparison` per run). Do not write
+4. Hand over `reports/<name>/<name>.qsq.json` (the QSQ file, one comparison per run, validated
+   against the schema) and `reports/<name>/qsq_report.pdf` (overview table, then per run its
+   views, decisions, approvals and hashes). Do not write
    your own summary and do not restate the values; the overview table in the PDF is the summary.
 
 After the report is written you may tell the user they can check a run of the validation case

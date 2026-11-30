@@ -7,5 +7,6 @@ reports/
 .agents/
 .claude/
 .opencode/
+.hermes/
 # local working notes and decision log
 CLAUDE.md

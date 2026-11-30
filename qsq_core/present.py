@@ -49,9 +49,14 @@ def _table_rows(run_dir: Path, spec: dict) -> list[dict]:
     elif src == "signal_mapping":
         rows = []
         for role in ROLES:
-            t = plan["time"][role]
-            rows.append({"role": role, "signal": "t_s", "column": t["column"], "raw_unit": t["unit"],
-                         "factor": t["factor"], "decided_by": t["decided_by"]})
+            if plan.get("key"):
+                k = plan["key"][role]
+                rows.append({"role": role, "signal": plan["key"]["name"] + " (key)", "column": k["column"],
+                             "raw_unit": "", "factor": "", "decided_by": k["decided_by"]})
+            else:
+                t = plan["time"][role]
+                rows.append({"role": role, "signal": "t_s", "column": t["column"], "raw_unit": t["unit"],
+                             "factor": t["factor"], "decided_by": t["decided_by"]})
             for name, m in plan["signals"].items():
                 e = m.get(role)
                 rows.append({"role": role, "signal": name, "column": e["column"] if e else "(missing)",
@@ -104,6 +109,11 @@ def _load(run_dir: Path, case: str) -> dict[str, pd.DataFrame]:
     return {r: pd.read_csv(run_dir / "prepared" / r.lower() / f"{case}.csv") for r in ROLES}
 
 
+def _x(df: pd.DataFrame) -> tuple[pd.Series, str]:
+    """x axis of a prepared file: time for time series, else the key column (first column)."""
+    return (df["t_s"], "Time [s]") if "t_s" in df else (df.iloc[:, 0], df.columns[0])
+
+
 def fig_overlay(run_dir: Path, spec: dict, contract: dict) -> plt.Figure:
     units = {s["name"]: s["unit"] for s in contract["inputs"]["signals"]}
     cases, sigs = _cases(run_dir), spec["signals"]
@@ -114,14 +124,14 @@ def fig_overlay(run_dir: Path, spec: dict, contract: dict) -> plt.Figure:
             ax = axes[i, j]
             for role in spec.get("roles", ROLES):
                 if s in data[role]:
-                    ax.plot(data[role]["t_s"], data[role][s], color=ROLE_COLORS[role], lw=1.0, label=ROLE_LABELS[role])
+                    ax.plot(_x(data[role])[0], data[role][s], color=ROLE_COLORS[role], lw=1.0, label=ROLE_LABELS[role])
             ax.set_title(f"{case}: {s}", loc="left", fontsize=9, color=INK)
             ax.set_ylabel(f"[{units.get(s, '-')}]", color=MUTED, fontsize=8)
             _style(ax)
             if i == 0 and j == 0:
                 ax.legend(frameon=False, fontsize=8, ncol=2)
             if i == len(cases) - 1:
-                ax.set_xlabel("Time [s]", color=MUTED, fontsize=8)
+                ax.set_xlabel(_x(data[role])[1], color=MUTED, fontsize=8)
     return fig
 
 
@@ -134,7 +144,7 @@ def fig_error_over_time(run_dir: Path, spec: dict, contract: dict) -> plt.Figure
         d = _load(run_dir, case)
         e = d["SIMULATION"][spec["signal"]] - d["REFERENCE"][spec["signal"]]
         ax = axes[i, 0]
-        ax.plot(d["REFERENCE"]["t_s"], e, color=INK, lw=0.9, label="simulation - reference")
+        ax.plot(_x(d["REFERENCE"])[0], e, color=INK, lw=0.9, label="simulation - reference")
         r = rows.get(case, {})
         for b in spec.get("bands", []):
             if b in r:
@@ -149,7 +159,7 @@ def fig_error_over_time(run_dir: Path, spec: dict, contract: dict) -> plt.Figure
         if i == 0:
             ax.legend(frameon=False, fontsize=8, ncol=3, loc="upper right")
         if i == len(cases) - 1:
-            ax.set_xlabel("Time [s]", color=MUTED, fontsize=8)
+            ax.set_xlabel(_x(d["REFERENCE"])[1], color=MUTED, fontsize=8)
     return fig
 
 
@@ -226,8 +236,15 @@ def build_view(run_dir: str | Path, view: str) -> tuple[str, list[dict]]:
     blocks: list[dict] = []
     if view == "gate_preparation":
         man = _json(run_dir, "prepared/manifest.json")
-        blocks.append({"kind": "text", "text": f"{len(man['cases'])} case(s), grid {man['grid_step_s']} s, "
+        how = f"rows paired by key '{man['key']}'" if man.get("key") else f"grid {man['grid_step_s']} s"
+        blocks.append({"kind": "text", "text": f"{len(man['cases'])} case(s), {how}, "
                        f"{man['n_operations']} operations, prepared data sha256 {man['prepared_sha256'][:12]}"})
+        qsq = run_dir / f"{run_dir.name}.qsq.json"
+        if qsq.exists():
+            doc = json.loads(qsq.read_text(encoding="utf-8"))
+            metrics = ", ".join(m["ucn"] for c in doc["comparisons"] for m in c["metrics"])
+            blocks.append({"kind": "text", "text": f"QSQ file {qsq.as_posix()} (valid against the QSQ schema): name "
+                           f"'{doc['metadata']['name']}', metrics {metrics}, data paths point to the prepared folders"})
     else:
         res = _json(run_dir, "results.json")
         blocks.append({"kind": "text", "text": f"Calculator {contract['execution']['python_function']}, "

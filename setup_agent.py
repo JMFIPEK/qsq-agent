@@ -19,7 +19,7 @@ symlink elsewhere). The links are local and not tracked by git. Run it once afte
 It also writes .opencode/commands/<skill>.md for every skill, so /qsq etc. work in opencode
 (opencode loads skills through the agent, not as slash commands).
 
-Start the harness in this folder (Development/qsq-agent), the qsq commands run from here.
+Start the harness in the repository root, the qsq commands run from here.
 """
 
 from __future__ import annotations

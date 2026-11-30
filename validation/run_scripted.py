@@ -1,6 +1,6 @@
 """Regression check without an agent: replays the validation case with scripted answers.
 
-Use it after changes to qsq_core or a calculator. Rebuilds input/simulation from input/reference, shows the overview, runs the qsq-accel-error metric skill
+Use it after changes to qsq_core or a calculator. Rebuilds input/vd-ioniq5/simulation from input/vd-ioniq5/reference, shows the overview, runs the qsq-accel-error metric skill
 workflow with the answers a user would give, approves both gates as 'demo approver', re-runs the
 calculator to show the result hash is identical, writes the QSQ report (skill qsq-report) to
 reports/scripted_validation, and finally checks the run against the ground truth in

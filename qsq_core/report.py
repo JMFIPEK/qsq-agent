@@ -1,10 +1,10 @@
 """QSQ report (skill qsq-report): one report over all metric runs the user includes.
 
 Every included run must have its results approved (gate 'report', bound to results.json). The
-report is written to reports/<name>/: qsq_report.json (machine-readable, one comparison per run)
-and qsq_report.pdf (for people: an overview table of all metrics, then per run the views of
+report is written to reports/<name>/: the QSQ file and qsq_report.pdf (for people: an overview table of all metrics, then per run the views of
 `presentation.report.sections` of its contract, its preparation decisions, approvals and hashes).
-The views are the same blocks the user saw at the gates.
+The views are the same blocks the user saw at the gates. The machine-readable output is one
+QSQ file (<name>.qsq.json, one comparison per run), validated against the QSQ schema.
 """
 
 from __future__ import annotations
@@ -25,10 +25,10 @@ from reportlab.platypus import (CondPageBreak, Image, KeepTogether, ListFlowable
 
 from .audit import log_event
 from .gates import GateError, require
+from .qsqfile import write_report_file
 from .present import build_view
 from .toolbox import load_contract
 
-REPORT_VERSION = "0.4-mvp"
 DEFAULT_SOURCES = {"REFERENCE": {"type": "DatasetReference", "name": "Reference data"},
                    "SIMULATION": {"type": "Simulation", "name": "Simulation"}}
 DEFAULT_SECTIONS = ["results", "gate_preparation"]
@@ -97,7 +97,7 @@ def comparison(run_dir: Path) -> tuple[dict, list[tuple[str, list[dict]]]]:
         },
         "perCase": res["rows"],
         "preparation": {"decisions": plan["decisions"], "answers": plan["answers"], "operations": ops,
-                        "offsets_s": {c["case"]: c["offset_s"] for c in man["cases"]},
+                        "offsets_s": {c["case"]: c.get("offset_s") for c in man["cases"]},
                         "deviations": [f["message"] for f in _json(run_dir / "quality.json")["findings"]
                                        if f["severity"] == "deviation"]},
         "interpretation_notes": res.get("interpretation_notes", []),
@@ -109,7 +109,7 @@ def comparison(run_dir: Path) -> tuple[dict, list[tuple[str, list[dict]]]]:
     return comp, [build_view(run_dir, v) for v in sections]
 
 
-def build_report(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
+def build_report(run_dirs: list[str | Path], out_dir: str | Path, author: str, name: str | None = None) -> dict:
     """One QSQ report over the given runs; refuses if any run's results are not approved."""
     run_dirs = [Path(r) for r in run_dirs]
     if not run_dirs:
@@ -126,12 +126,11 @@ def build_report(run_dirs: list[str | Path], out_dir: str | Path) -> dict:
     if len(set(metrics)) < len(metrics):
         warnings.append("the same metric appears in more than one run")
 
-    report = {"qsqReportVersion": REPORT_VERSION, "generated": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-              "warnings": warnings,
+    qsq = write_report_file(run_dirs, out_dir, name or f"QSQ report {out_dir.name}", author)   # validated
+    report = {"generated": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "warnings": warnings, "qsq_file": qsq.as_posix(),
               "comparisons": [{k: v for k, v in c.items() if not k.startswith("_")} for c, _ in built]}
-    (out_dir / "qsq_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     pdf = write_pdf(out_dir, report, built)
-    summary = {"report": out_dir.as_posix(), "files": ["qsq_report.json", pdf.name], "runs": [r.as_posix() for r in run_dirs],
+    summary = {"report": out_dir.as_posix(), "files": [qsq.name, pdf.name], "runs": [r.as_posix() for r in run_dirs],
                "warnings": warnings}
     log_event(out_dir, "tool", "build_report", result=summary)
     for r in run_dirs:
@@ -280,8 +279,8 @@ def write_pdf(out_dir: Path, rep: dict, built) -> Path:
     width = doc.width
     first = built[0][0]["QsqComparison"]
     story = [_p("QSQ report", st["title"]),
-             _p(f"Generated {time.strftime('%Y-%m-%d %H:%M')}, {len(built)} metric run(s), report version "
-                f"{rep['qsqReportVersion']}", st["muted"]), Spacer(1, 6),
+             _p(f"Generated {time.strftime('%Y-%m-%d %H:%M')}, {len(built)} metric run(s), QSQ file "
+                f"{Path(rep['qsq_file']).name}", st["muted"]), Spacer(1, 6),
              _kv_table([("Reference", first["IMeasurement"]["name"]), ("Simulation", first["ISimulation"]["name"]),
                         ("Runs", ", ".join(c["run"] for c, _ in built))], st, width)]
     for w in rep["warnings"]:

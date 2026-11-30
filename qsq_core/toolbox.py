@@ -6,7 +6,9 @@ align, which files belong together). Those choices live in plan.json with the re
 decided them, are logged, and are reviewed at the preparation gate. The functions never guess
 silently: anything not backed by the data or the contract is returned as an open question.
 
-Roles are REFERENCE and SIMULATION, read from two input folders.
+Roles are REFERENCE and SIMULATION, read from two input folders. Two kinds of data:
+time series (recordings with a time axis: map, convert, align, resample) and keyed tables
+(contract with inputs.key, e.g. lidar points: pair the rows of both roles by a key column).
 """
 
 from __future__ import annotations
@@ -79,13 +81,13 @@ def describe_file(path: Path) -> dict:
     elif tcol is not None:
         info["kind"] = "recording"
     else:
-        info["kind"] = "unknown"
+        info["kind"] = "table"
     return info
 
 
 def _case_key(name: str) -> str:
     stem = Path(name).stem
-    return re.sub(r"(_run\d+|_sent|_cmd|_commands)$", "", stem)
+    return re.sub(r"(_run\d+|_sent|_cmd|_commands|_simulated)$", "", stem, flags=re.I)
 
 
 def scan_sources(reference_dir: str, simulation_dir: str) -> dict:
@@ -112,13 +114,17 @@ def inspect_sources(run_dir, reference_dir: str, simulation_dir: str) -> dict:
 def applicability(contract: dict, scan: dict) -> dict:
     """Which required contract signals have a candidate column in each role (for the overview)."""
     missing = []
+    keyed = "key" in contract["inputs"]
+    kinds = ("recording", "table") if keyed else ("recording",)
     for role in ROLES:
-        cols = set().union(*[set(f["columns"]) for f in scan["files"].get(role, []) if f["kind"] == "recording"] or [set()])
+        cols = set().union(*[set(f["columns"]) for f in scan["files"].get(role, []) if f["kind"] in kinds] or [set()])
         if not cols:
             missing.append(f"{role}: no recordings")
             continue
-        tcands = contract["inputs"].get("time", {}).get("candidate_columns", []) + TIME_CANDIDATES
-        if not cols & set(tcands):
+        if keyed:
+            if not cols & set(contract["inputs"]["key"]["candidate_columns"]):
+                missing.append(f"{role}: key column")
+        elif not cols & set(contract["inputs"].get("time", {}).get("candidate_columns", []) + TIME_CANDIDATES):
             missing.append(f"{role}: time axis")
         for s in contract["inputs"]["signals"]:
             if s.get("required", True) and not cols & set(_candidates(s, role)):
@@ -152,6 +158,8 @@ def _map_unit(sig: dict, column: str, stats: dict) -> dict:
 def propose_plan(run_dir, contract_path: str, reference_dir: str, simulation_dir: str,
                  grid_step_s: float | None = None) -> dict:
     contract = load_contract(contract_path)
+    if "key" in contract["inputs"]:
+        return _propose_keyed_plan(run_dir, contract_path, contract, reference_dir, simulation_dir)
     insp = _read_json(run_dir, "inspection.json")
     recs = {r: [f for f in insp["files"][r] if f["kind"] == "recording"] for r in ROLES}
     stats = {r: _role_stats(recs[r]) for r in ROLES}
@@ -298,6 +306,13 @@ def answer_question(run_dir, qid: str, answer: str, by: str = "user") -> dict:
                                        "unit_reason": note, "unit_needs_confirmation": False, "unit_decided_by": "user"}
     elif qid == "alignment" and answer == "yes":
         plan["alignment"] = {"method": "none", "decided_by": "user"}
+    elif m := re.match(r"key_(REFERENCE|SIMULATION)$", qid):
+        plan["key"][m.group(1)] = {"column": answer, "decided_by": "user", "reason": note}
+    elif qid.startswith("acceptance:"):
+        # value "<operator> <threshold> [absolute]", only ever from the user, e.g. "less_equal 0.1 absolute"
+        op, thr, *flag = answer.split()
+        plan.setdefault("acceptance", {})[qid.split(":", 1)[1]] = {"threshold": float(thr), "operator": op,
+                                                                    "absolute": flag == ["absolute"]}
     p.write_text(json.dumps(plan, indent=2), encoding="utf-8")
     log_event(run_dir, "human", "answer", question=qid, answer=answer, by=by)
     return plan
@@ -389,6 +404,8 @@ def estimate_offset(plan: dict, case: dict, ref: pd.DataFrame, sim: pd.DataFrame
 def check_quality(run_dir) -> dict:
     plan = _read_json(run_dir, "plan.json")
     contract = load_contract(plan["contract"])
+    if plan.get("key"):
+        return _write_quality(run_dir, _keyed_findings(plan, contract))
     pre = contract["inputs"].get("preconditions", {})
     spec = {s["name"]: s for s in contract["inputs"]["signals"]}
     step = plan["grid"]["step_s"]
@@ -487,7 +504,10 @@ def check_quality(run_dir) -> dict:
 
     if pre.get("native_domain_note"):
         add("deviation", None, "domain", pre["native_domain_note"])
+    return _write_quality(run_dir, findings)
 
+
+def _write_quality(run_dir, findings: list[dict]) -> dict:
     n_err = sum(f["severity"] == "error" for f in findings)
     n_warn = sum(f["severity"] in ("warn", "deviation") for f in findings)
     n_q = sum(f["severity"] == "question" for f in findings)
@@ -506,6 +526,8 @@ def prepare(run_dir) -> dict:
     plus prepared/operations.json (every operation applied, with reason and who decided it)."""
     plan_path = Path(run_dir, "plan.json")
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    if plan.get("key"):
+        return _prepare_keyed(run_dir, plan_path, plan)
     prep = Path(run_dir, "prepared")
     for d in ("reference", "simulation"):
         (prep / d).mkdir(parents=True, exist_ok=True)
@@ -555,3 +577,15 @@ def prepare(run_dir) -> dict:
     manifest["prepared_sha256"] = sha256_dir(prep)
     (prep / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest
+
+
+def set_qsq_name(run_dir, name: str) -> None:
+    """metadata.name of the QSQ file, proposed by the agent and confirmed by the user at gate 1."""
+    p = Path(run_dir, "plan.json")
+    plan = json.loads(p.read_text(encoding="utf-8"))
+    plan["qsq_name"] = name
+    p.write_text(json.dumps(plan, indent=2), encoding="utf-8")
+    log_event(run_dir, "agent", "set_qsq_name", name=name)
+
+
+from .keyed import _keyed_findings, _prepare_keyed, _propose_keyed_plan  # noqa: E402  (keyed tables)

@@ -1,0 +1,11 @@
+{
+  "REFERENCE": {
+    "type": "DatasetReference",
+    "name": "Lidar points (Ouster OS1-128), example from Jens Ziehn's qsq-runner (Fraunhofer IOSB)",
+    "url": "https://github.com/jrziehn/qsq-runner"
+  },
+  "SIMULATION": {
+    "type": "Simulation",
+    "name": "Simulated lidar points of the same example (qsq-runner, inputB)"
+  }
+}

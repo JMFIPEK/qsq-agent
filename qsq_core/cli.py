@@ -1,8 +1,8 @@
 """Command line for the QSQ agent MVP. Each subcommand is one tool the agent (or a human) can call.
 
-    python -m qsq_core.cli overview --reference input/reference --simulation input/simulation
+    python -m qsq_core.cli overview --reference input/vd-ioniq5/reference --simulation input/vd-ioniq5/simulation
     python -m qsq_core.cli metrics
-    python -m qsq_core.cli inspect  --run runs/demo --metric qsq-accel-error --reference input/reference --simulation input/simulation
+    python -m qsq_core.cli inspect  --run runs/demo --metric qsq-accel-error --reference input/vd-ioniq5/reference --simulation input/vd-ioniq5/simulation
     python -m qsq_core.cli plan     --run runs/demo
     python -m qsq_core.cli check    --run runs/demo
     python -m qsq_core.cli answer   --run runs/demo --id map_accel_long_mps2_SIMULATION --value ax_g
@@ -26,7 +26,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import gates, metrics, present, report, toolbox
+from . import gates, metrics, present, qsqfile, report, toolbox
 
 
 def _who() -> str:
@@ -40,8 +40,8 @@ def _ctx(run: str) -> dict:
 
 
 def _add_sources(sp):
-    sp.add_argument("--reference", "--real", dest="reference", default="input/reference")
-    sp.add_argument("--simulation", "--sim", dest="simulation", default="input/simulation")
+    sp.add_argument("--reference", "--real", dest="reference", default="input/vd-ioniq5/reference")
+    sp.add_argument("--simulation", "--sim", dest="simulation", default="input/vd-ioniq5/simulation")
 
 
 def overview(reference: str, simulation: str) -> int:
@@ -87,6 +87,8 @@ def main(argv=None) -> int:
             sp.add_argument("--metric", required=True, help="metric skill name (folder under skills/)")
         if name == "plan":
             sp.add_argument("--grid-step", type=float, default=None)
+        if name == "prepare":
+            sp.add_argument("--name", default=None, help="metadata.name of the QSQ file (the user confirms it at gate 1)")
         if name == "answer":
             sp.add_argument("--id", required=True)
             sp.add_argument("--value", required=True)
@@ -115,13 +117,13 @@ def main(argv=None) -> int:
     if a.cmd == "report":
         out = a.out or f"reports/{time.strftime('%Y-%m-%d')}_qsq_report"
         try:
-            rep = report.build_report(a.runs, out)
-        except gates.GateError as e:
+            rep = report.build_report(a.runs, out, _who())
+        except (gates.GateError, qsqfile.QsqFileError) as e:
             print(f"report refused: {e}")
             return 3
         for w in rep["warnings"]:
             print(f"warning: {w}")
-        print(f"wrote {out}/qsq_report.pdf (figures and tables embedded) and {out}/qsq_report.json, "
+        print(f"wrote {out}/qsq_report.pdf and {rep['qsq_file']} (valid against the QSQ schema), "
               f"{len(rep['comparisons'])} metric run(s)")
         return 0
     run = a.run
@@ -143,6 +145,12 @@ def main(argv=None) -> int:
     elif a.cmd == "plan":
         c = _ctx(run)
         plan = toolbox.propose_plan(run, c["contract"], c["reference"], c["simulation"], a.grid_step)
+        if plan.get("key"):
+            print(json.dumps({"key": {r: plan["key"][r]["column"] for r in toolbox.ROLES},
+                              "signals": {n: {r: (f"{e[r]['column']} [{e[r]['unit']}]" if e.get(r) else None)
+                                              for r in toolbox.ROLES} for n, e in plan["signals"].items()},
+                              "open_questions": plan["open_questions"]}, indent=2))
+            return 0
         print(json.dumps({"time": {r: f"{t['column']} [{t['unit']}]" for r, t in plan["time"].items()},
                           "signals": {n: {r: (f"{e[r]['column']} [{e[r]['unit']}]" if e.get(r) else None)
                                           for r in toolbox.ROLES} for n, e in plan["signals"].items()},
@@ -164,10 +172,20 @@ def main(argv=None) -> int:
         if not q["ok"]:
             print("refusing to prepare: quality check not OK (run 'check' again after fixing)")
             return 2
+        if a.name:
+            toolbox.set_qsq_name(run, a.name)
         m = toolbox.prepare(run)
         for c in m["cases"]:
-            print(f"{c['case']:28} offset {c['offset_s']:+.2f} s  {c['samples']} samples  {c['t_start']:.2f}-{c['t_end']:.2f} s")
+            if "offset_s" in c:
+                print(f"{c['case']:28} offset {c['offset_s']:+.2f} s  {c['samples']} samples  {c['t_start']:.2f}-{c['t_end']:.2f} s")
+            else:
+                print(f"{c['case']:28} {c['samples']} paired rows by key '{c['key']}'")
         print(f"{m['n_operations']} operations, prepared sha256 {m['prepared_sha256'][:16]}")
+        try:
+            print(f"QSQ file {qsqfile.write_run_file(run, _who(), with_result=False)} (valid, no result yet)")
+        except qsqfile.QsqFileError as e:
+            print(e)
+            return 4
     elif a.cmd == "present":
         md, figs = present.render_view(run, a.view)
         print(md)
@@ -197,9 +215,14 @@ def main(argv=None) -> int:
             extra = f" ({s['class']})" if s.get("class") else ""
             print(f"{s['signal']:18} {s['quantity']:14} mean {s['mean']:.4g}{extra}  min {s['min']:.4g}  max {s['max']:.4g}  n={s['n']}")
         print(f"result sha256 {res['result_sha256'][:16]}")
+        try:
+            print(f"QSQ file {qsqfile.write_run_file(run, _who(), with_result=True)} (valid, with result)")
+        except qsqfile.QsqFileError as e:
+            print(e)
+            return 4
     elif a.cmd == "status":
-        for f in ("inspection.json", "plan.json", "quality.json", "prepared/manifest.json", "approvals.json",
-                  "results.json"):
+        for f in ("inspection.json", "plan.json", "quality.json", "prepared/manifest.json", qsqfile.qsq_path(run).name,
+                  "approvals.json", "results.json"):
             print(f"{'x' if Path(run, f).exists() else ' '} {f}")
     return 0
 

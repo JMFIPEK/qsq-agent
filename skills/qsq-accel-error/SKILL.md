@@ -37,7 +37,7 @@ Lower is better. No rating classes and no pass/fail: thresholds depend on the us
 
 ## Validation case
 
-`input/` holds a validation case (built by `validation/make_case.py`): the "simulation" is a
+`input/vd-ioniq5/` holds a validation case (built by `validation/make_case.py`): the "simulation" is a
 manipulated copy of the reference. A correct run recovers the offsets, units and mapping, and the
 RMSE stays at the resampling error. The ground truth is in `validation/`, which you must not
 read or run; after the report, the user checks the run with `python validation/check_run.py runs/<run>`.

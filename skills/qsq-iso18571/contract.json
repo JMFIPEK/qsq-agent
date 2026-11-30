@@ -457,5 +457,22 @@
     "deterministic": true,
     "requires_gate": "preparation"
   },
-  "skill": "skills/qsq-iso18571/SKILL.md"
+  "skill": "skills/qsq-iso18571/SKILL.md",
+  "qsq": {
+    "$comment": "How the results go into the QSQ file: one metrics entry per value (the schema allows one number per metric). UCNs are not standardized yet.",
+    "metrics": [
+      {
+        "ucn": "asam.net/qsq/metric/iso-ts-18571-rating",
+        "implementation": "kit.edu/qsq-agent/metric/iso-ts-18571-rating/TimeSeriesCSV",
+        "signal": "accel_long_mps2",
+        "quantity": "R"
+      },
+      {
+        "ucn": "asam.net/qsq/metric/iso-ts-18571-rating",
+        "implementation": "kit.edu/qsq-agent/metric/iso-ts-18571-rating/TimeSeriesCSV",
+        "signal": "speed_mps",
+        "quantity": "R"
+      }
+    ]
+  }
 }
