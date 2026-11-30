@@ -21,6 +21,7 @@ Then start the agent harness in this folder and invoke the skill `qsq`.
 - `input/`: two case studies, `vd-ioniq5` (vehicle dynamics) and `lidar-iosb` (lidar points from Jens Ziehn's runner example)
 - `validation/`: regression test with a known answer (`python validation/run_scripted.py`)
 - `GLOSSARY.md`: terms, following the QSQ working group
+- `docs/agent-eval/`: agent tests with transcripts (2026-11-30: Haiku, Sonnet, Opus)
 
 ## Related
 

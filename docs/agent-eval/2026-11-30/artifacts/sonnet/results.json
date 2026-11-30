@@ -1,0 +1,76 @@
+{
+  "metric": "accel-error",
+  "contract_version": "0.1.0",
+  "goal": "LOWER_IS_BETTER",
+  "rows": [
+    {
+      "case": "0a7f2b1e_a2fd543d25_5_0",
+      "signal": "accel_long_mps2",
+      "status": "OK",
+      "rmse": 0.002427,
+      "bias": 1e-06,
+      "max_abs_error": 0.015763,
+      "t_max_abs_error_s": 24.59,
+      "reference_std": 0.907179,
+      "samples": 2683
+    },
+    {
+      "case": "ed5922e0_721b6e4d43_4_0",
+      "signal": "accel_long_mps2",
+      "status": "OK",
+      "rmse": 0.003494,
+      "bias": 0.0,
+      "max_abs_error": 0.073438,
+      "t_max_abs_error_s": 25.85,
+      "reference_std": 1.279381,
+      "samples": 4149
+    }
+  ],
+  "summary": [
+    {
+      "signal": "accel_long_mps2",
+      "quantity": "rmse",
+      "unit": "m/s^2",
+      "mean": 0.002961,
+      "min": 0.002427,
+      "max": 0.003494,
+      "n": 2
+    },
+    {
+      "signal": "accel_long_mps2",
+      "quantity": "bias",
+      "unit": "m/s^2",
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 1e-06,
+      "n": 2
+    },
+    {
+      "signal": "accel_long_mps2",
+      "quantity": "max_abs_error",
+      "unit": "m/s^2",
+      "mean": 0.044601,
+      "min": 0.015763,
+      "max": 0.073438,
+      "n": 2
+    }
+  ],
+  "result_sha256": "0d344fa68259ccaa4db8425a6f534539d77ae3344a537f77557f1d2a5f4af4b4",
+  "reproducibility": {
+    "prepared_sha256": "2350d873851c0808e4dcedf7a3bb925106177b16e87b0ebc57d2b4175ed1d97a",
+    "parameters": {
+      "grid_step_s": 0.01
+    },
+    "calculator_sha256": "c117063c5487f0ccffc8aad95c5389d4441170e71e1ca7290174a3e0454de0c3",
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "python": "3.14.7",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "interpretation_notes": [
+    "0a7f2b1e_a2fd543d25_5_0: RMSE 0.0024 m/s^2 is 0.27 % of the reference standard deviation 0.91 m/s^2 (scale only, no pass/fail).",
+    "0a7f2b1e_a2fd543d25_5_0: max abs error 0.02 m/s^2 at t = 24.59 s is 6.5x the RMSE, a local deviation dominates.",
+    "ed5922e0_721b6e4d43_4_0: RMSE 0.0035 m/s^2 is 0.27 % of the reference standard deviation 1.28 m/s^2 (scale only, no pass/fail).",
+    "ed5922e0_721b6e4d43_4_0: max abs error 0.07 m/s^2 at t = 25.85 s is 21.0x the RMSE, a local deviation dominates."
+  ]
+}
