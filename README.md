@@ -5,6 +5,35 @@ reference output and simulation output, writes the QSQ file and lets determinist
 implementations compute the values. The user approves the prepared data and the results.
 Work in progress, details will change.
 
+## Workflow
+
+```mermaid
+flowchart TD
+    raw["Raw data<br/>reference output + simulation output"] --> ov["overview, inspect<br/>columns, units, time base"]
+    ov --> plan["plan<br/>mapping, overlap, offset, resampling"]
+    plan -->|open questions| user1(["User answers"])
+    user1 --> plan
+    plan --> check["check<br/>data quality"]
+    check --> prep["prepare<br/>prepared data + operations log"]
+    prep --> q1["QSQ file without result<br/>validated against !48 schema"]
+    q1 --> g1{"Gate 1<br/>user approves prepared data"}
+    g1 -->|approved| run["run<br/>deterministic metric implementation"]
+    run --> q2["QSQ file with result<br/>validated against !48 schema"]
+    q2 --> g2{"Gate 2<br/>user approves results"}
+    g2 -->|approved| rep["report<br/>one QSQ file over all runs + PDF"]
+
+    log[("audit.jsonl<br/>every step, who and when")]
+    prep -.-> log
+    g1 -.-> log
+    run -.-> log
+    g2 -.-> log
+```
+
+The agent (LLM) only leads the user and calls the tools. Preparation and calculation are
+deterministic Python in `qsq_core/` and `skills/<metric>/calculator.py`. Jens Ziehn's QSQ runner
+is not called yet: it still reads the old file format. Target picture: the agent writes the
+QSQ file, the runner computes.
+
 ## Setup
 
 ```
