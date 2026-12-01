@@ -5,8 +5,9 @@ reference output and simulation output, writes the QSQ file and lets determinist
 implementations compute the values. The user approves the prepared data and the results.
 Work in progress, details will change.
 
-> **Agent test:** the same task was run with Haiku, Sonnet and Opus as the agent against a case
-> study with known ground truth (all three 28/28 correct, identical results, gates kept).
+> **Agent test:** the same task was run with five models as the agent (Claude Haiku, Sonnet, Opus
+> and the KIT-hosted open-weight models DeepSeek V4 Flash and GLM-5.3) against a case study with
+> known ground truth (all five 28/28 correct, identical results, gates kept).
 > Setup, results, behaviour per step and transcripts:
 > [`docs/agent-eval/2026-11-30`](docs/agent-eval/2026-11-30/README.md).
 
@@ -46,7 +47,7 @@ Then start the agent harness in this folder and invoke the skill `qsq`.
 - `input/`: two case studies, `vd-ioniq5` (vehicle dynamics) and `lidar-iosb` (lidar points from Jens Ziehn's runner example)
 - `validation/`: regression test with a known answer (`python validation/run_scripted.py`)
 - `GLOSSARY.md`: terms, following the QSQ working group
-- `docs/agent-eval/`: agent tests with transcripts and artifacts, see [2026-11-30: Haiku, Sonnet, Opus](docs/agent-eval/2026-11-30/README.md)
+- `docs/agent-eval/`: agent tests with transcripts and artifacts, see [2026-11-30: Haiku, Sonnet, Opus, DeepSeek V4 Flash, GLM-5.3](docs/agent-eval/2026-11-30/README.md)
 
 ## Related
 

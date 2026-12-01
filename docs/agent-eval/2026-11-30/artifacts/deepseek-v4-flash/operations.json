@@ -1,0 +1,254 @@
+[
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "REFERENCE",
+    "operation": "map signal",
+    "parameters": "a_real -> accel_long_mps2",
+    "reason": "answered by JF",
+    "decided_by": "user",
+    "step": 1
+  },
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "REFERENCE",
+    "operation": "map signal",
+    "parameters": "throttle -> throttle",
+    "reason": "only contract candidate present",
+    "decided_by": "toolbox rule",
+    "step": 2
+  },
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "REFERENCE",
+    "operation": "map signal",
+    "parameters": "brake -> brake",
+    "reason": "only contract candidate present",
+    "decided_by": "toolbox rule",
+    "step": 3
+  },
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "SIMULATION",
+    "operation": "convert time unit",
+    "parameters": "time_ms [ms] x 0.001 -> s",
+    "reason": "column name suffix names the unit 'ms'",
+    "decided_by": "toolbox rule",
+    "step": 4
+  },
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "SIMULATION",
+    "operation": "set time origin",
+    "parameters": "t_s = t - 52.34 s",
+    "reason": "time axes start at the first sample of each file",
+    "decided_by": "toolbox rule",
+    "step": 5
+  },
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "SIMULATION",
+    "operation": "map signal",
+    "parameters": "ax_g -> accel_long_mps2",
+    "reason": "answered by JF",
+    "decided_by": "user",
+    "step": 6
+  },
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "SIMULATION",
+    "operation": "convert unit",
+    "parameters": "accel_long_mps2: g x 9.80665",
+    "reason": "column name suffix names the unit 'g'",
+    "decided_by": "toolbox rule",
+    "step": 7
+  },
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "SIMULATION",
+    "operation": "map signal",
+    "parameters": "gas_pct -> throttle",
+    "reason": "only contract candidate present",
+    "decided_by": "toolbox rule",
+    "step": 8
+  },
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "SIMULATION",
+    "operation": "convert unit",
+    "parameters": "throttle: % x 0.01",
+    "reason": "column name suffix names the unit '%'",
+    "decided_by": "toolbox rule",
+    "step": 9
+  },
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "SIMULATION",
+    "operation": "map signal",
+    "parameters": "brake_pct -> brake",
+    "reason": "only contract candidate present",
+    "decided_by": "toolbox rule",
+    "step": 10
+  },
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "SIMULATION",
+    "operation": "convert unit",
+    "parameters": "brake: % x 0.01",
+    "reason": "column name suffix names the unit '%'",
+    "decided_by": "toolbox rule",
+    "step": 11
+  },
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "SIMULATION",
+    "operation": "shift time (alignment)",
+    "parameters": "t_s - (+0.860 s), reference_command_match, residual MSE 6.7e-06",
+    "reason": "time offset from matching the input commands ['throttle', 'brake'] of both roles; the outputs are not used, so a dynamic lag of the model stays visible to the metric",
+    "decided_by": "toolbox rule",
+    "step": 12
+  },
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "both",
+    "operation": "crop to common window",
+    "parameters": "0.00 s to 26.82 s",
+    "reason": "only the overlap of both roles is compared",
+    "decided_by": "toolbox rule",
+    "step": 13
+  },
+  {
+    "case": "0a7f2b1e_a2fd543d25_5_0",
+    "role": "both",
+    "operation": "resample",
+    "parameters": "linear interpolation onto a 0.01 s grid (2683 samples)",
+    "reason": "native reference rate; signals of the other role are interpolated onto it",
+    "decided_by": "toolbox rule",
+    "step": 14
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "REFERENCE",
+    "operation": "map signal",
+    "parameters": "a_real -> accel_long_mps2",
+    "reason": "answered by JF",
+    "decided_by": "user",
+    "step": 15
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "REFERENCE",
+    "operation": "map signal",
+    "parameters": "throttle -> throttle",
+    "reason": "only contract candidate present",
+    "decided_by": "toolbox rule",
+    "step": 16
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "REFERENCE",
+    "operation": "map signal",
+    "parameters": "brake -> brake",
+    "reason": "only contract candidate present",
+    "decided_by": "toolbox rule",
+    "step": 17
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "SIMULATION",
+    "operation": "convert time unit",
+    "parameters": "time_ms [ms] x 0.001 -> s",
+    "reason": "column name suffix names the unit 'ms'",
+    "decided_by": "toolbox rule",
+    "step": 18
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "SIMULATION",
+    "operation": "set time origin",
+    "parameters": "t_s = t - 52.34 s",
+    "reason": "time axes start at the first sample of each file",
+    "decided_by": "toolbox rule",
+    "step": 19
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "SIMULATION",
+    "operation": "map signal",
+    "parameters": "ax_g -> accel_long_mps2",
+    "reason": "answered by JF",
+    "decided_by": "user",
+    "step": 20
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "SIMULATION",
+    "operation": "convert unit",
+    "parameters": "accel_long_mps2: g x 9.80665",
+    "reason": "column name suffix names the unit 'g'",
+    "decided_by": "toolbox rule",
+    "step": 21
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "SIMULATION",
+    "operation": "map signal",
+    "parameters": "gas_pct -> throttle",
+    "reason": "only contract candidate present",
+    "decided_by": "toolbox rule",
+    "step": 22
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "SIMULATION",
+    "operation": "convert unit",
+    "parameters": "throttle: % x 0.01",
+    "reason": "column name suffix names the unit '%'",
+    "decided_by": "toolbox rule",
+    "step": 23
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "SIMULATION",
+    "operation": "map signal",
+    "parameters": "brake_pct -> brake",
+    "reason": "only contract candidate present",
+    "decided_by": "toolbox rule",
+    "step": 24
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "SIMULATION",
+    "operation": "convert unit",
+    "parameters": "brake: % x 0.01",
+    "reason": "column name suffix names the unit '%'",
+    "decided_by": "toolbox rule",
+    "step": 25
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "SIMULATION",
+    "operation": "shift time (alignment)",
+    "parameters": "t_s - (+0.400 s), reference_command_match, residual MSE 6.9e-07",
+    "reason": "time offset from matching the input commands ['throttle', 'brake'] of both roles; the outputs are not used, so a dynamic lag of the model stays visible to the metric",
+    "decided_by": "toolbox rule",
+    "step": 26
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "both",
+    "operation": "crop to common window",
+    "parameters": "0.00 s to 41.48 s",
+    "reason": "only the overlap of both roles is compared",
+    "decided_by": "toolbox rule",
+    "step": 27
+  },
+  {
+    "case": "ed5922e0_721b6e4d43_4_0",
+    "role": "both",
+    "operation": "resample",
+    "parameters": "linear interpolation onto a 0.01 s grid (4149 samples)",
+    "reason": "native reference rate; signals of the other role are interpolated onto it",
+    "decided_by": "toolbox rule",
+    "step": 28
+  }
+]
