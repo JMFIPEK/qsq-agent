@@ -5,29 +5,25 @@ reference output and simulation output, writes the QSQ file and lets determinist
 implementations compute the values. The user approves the prepared data and the results.
 Work in progress, details will change.
 
+> **Agent test:** the same task was run with Haiku, Sonnet and Opus as the agent against a case
+> study with known ground truth (all three 28/28 correct, identical results, gates kept).
+> Setup, results, behaviour per step and transcripts:
+> [`docs/agent-eval/2026-11-30`](docs/agent-eval/2026-11-30/README.md).
+
 ## Workflow
 
 ```mermaid
-flowchart TD
-    raw["Raw data<br/>reference output + simulation output"] --> ov["overview, inspect<br/>columns, units, time base"]
-    ov --> plan["plan<br/>mapping, overlap, offset, resampling"]
-    plan -->|open questions| user1(["User answers"])
-    user1 --> plan
-    plan --> check["check<br/>data quality"]
-    check --> prep["prepare<br/>prepared data + operations log"]
-    prep --> q1["QSQ file without result<br/>validated against !48 schema"]
-    q1 --> g1{"Gate 1<br/>user approves prepared data"}
-    g1 -->|approved| run["run<br/>deterministic metric implementation"]
-    run --> q2["QSQ file with result<br/>validated against !48 schema"]
-    q2 --> g2{"Gate 2<br/>user approves results"}
-    g2 -->|approved| rep["report<br/>one QSQ file over all runs + PDF"]
-
-    log[("audit.jsonl<br/>every step, who and when")]
-    prep -.-> log
-    g1 -.-> log
-    run -.-> log
-    g2 -.-> log
+flowchart LR
+    raw[("Reference output<br/>+ simulation output")] --> prep["<b>1 Prepare</b><br/>overview, plan, check<br/>mapping, offset, resampling"]
+    prep <-.->|open questions| user(["User"])
+    prep -->|QSQ file<br/>without result| g1{"Gate 1<br/>approve data"}
+    g1 --> run["<b>2 Compute</b><br/>deterministic<br/>metric implementation"]
+    run -->|QSQ file<br/>with result| g2{"Gate 2<br/>approve results"}
+    g2 --> rep["<b>3 Report</b><br/>QSQ file over<br/>all runs + PDF"]
 ```
+
+Every step (tool, agent or user, with time) is logged in `audit.jsonl`, every data operation in
+`operations.json`. All QSQ files are validated against the !48 schema.
 
 The agent (LLM) only leads the user and calls the tools. Preparation and calculation are
 deterministic Python in `qsq_core/` and `skills/<metric>/calculator.py`. Jens Ziehn's QSQ runner
@@ -50,7 +46,7 @@ Then start the agent harness in this folder and invoke the skill `qsq`.
 - `input/`: two case studies, `vd-ioniq5` (vehicle dynamics) and `lidar-iosb` (lidar points from Jens Ziehn's runner example)
 - `validation/`: regression test with a known answer (`python validation/run_scripted.py`)
 - `GLOSSARY.md`: terms, following the QSQ working group
-- `docs/agent-eval/`: agent tests with transcripts (2026-11-30: Haiku, Sonnet, Opus)
+- `docs/agent-eval/`: agent tests with transcripts and artifacts, see [2026-11-30: Haiku, Sonnet, Opus](docs/agent-eval/2026-11-30/README.md)
 
 ## Related
 
