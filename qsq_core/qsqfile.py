@@ -15,9 +15,10 @@ import os
 import time
 from pathlib import Path
 
+import dirhash
 from jsonschema import Draft7Validator
 
-from .audit import log_event, sha256_dir
+from .audit import log_event
 from .toolbox import load_contract
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,9 +46,16 @@ def validate(doc: dict) -> list[str]:
             for e in sorted(v.iter_errors(doc), key=lambda e: list(e.absolute_path))]
 
 
+HASH_ALGORITHM = "sha256"
+
+
+def folder_hash(folder: str | Path) -> str:
+    """Hash of a data folder as the QSQ runner computes it (dirhash, all files in the folder)."""
+    return dirhash.dirhash(str(folder), HASH_ALGORITHM)
+
+
 def _data_source(folder: Path, base: Path) -> dict:
-    # hash of a folder: sha256 over the sorted relative paths and the sha256 of each CSV file
-    return {"preprocessing": "NOOP", "path": _rel(folder, base), "hash": sha256_dir(folder), "hashAlgorithm": "sha256"}
+    return {"preprocessing": "NOOP", "path": _rel(folder, base), "hash": folder_hash(folder), "hashAlgorithm": HASH_ALGORITHM}
 
 
 def _metric_entries(run_dir: Path, plan: dict, contract: dict, with_result: bool) -> list[dict]:
@@ -77,9 +85,9 @@ def _comparison(run_dir: Path, base: Path, with_result: bool) -> tuple[dict, dic
             "metrics": _metric_entries(run_dir, plan, contract, with_result)}
     custom = {"run": _rel(run_dir, base),
               "rawReference": {"path": _rel(Path(plan["sources"]["REFERENCE"]), base),
-                               "hash": sha256_dir(plan["sources"]["REFERENCE"])},
+                               "hash": folder_hash(plan["sources"]["REFERENCE"])},
               "rawSimulation": {"path": _rel(Path(plan["sources"]["SIMULATION"]), base),
-                                "hash": sha256_dir(plan["sources"]["SIMULATION"])},
+                                "hash": folder_hash(plan["sources"]["SIMULATION"])},
               "preparation": _rel(prep / "operations.json", base), "log": _rel(run_dir / "audit.jsonl", base)}
     return comp, custom
 

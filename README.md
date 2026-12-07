@@ -28,8 +28,10 @@ Every step (tool, agent or user, with time) is logged in `audit.jsonl`, every da
 
 The agent (LLM) only leads the user and calls the tools. Preparation and calculation are
 deterministic Python in `qsq_core/` and `skills/<metric>/calculator.py`. Jens Ziehn's QSQ runner
-is not called yet: it still reads the old file format. Target picture: the agent writes the
-QSQ file, the runner computes.
+is not called by the agent yet. Since its update of 2026-12-06 it reads the files written here
+(tested by hand, folder hashes match), but it still needs a reported result in the file and
+cannot compute a file without one. Target picture: the agent writes the QSQ file, the runner
+computes.
 
 ## Setup
 

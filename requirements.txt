@@ -5,3 +5,4 @@ pandas
 matplotlib
 reportlab
 jsonschema
+dirhash
