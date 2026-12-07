@@ -44,7 +44,7 @@ Then start the agent harness in this folder and invoke the skill `qsq`.
 - `skills/`: main skill `qsq`, one skill per metric (`qsq-accel-error`, `qsq-iso18571`, `qsq-rmse`), `qsq-report`
 - `qsq_core/`: shared tools (inspect, plan, check, prepare, gates, QSQ file, report)
 - `schemas/qsq_schema.json`: copy of the QSQ schema (ASAM MR !48); every QSQ file is validated against it
-- `input/`: two case studies, `vd-ioniq5` (vehicle dynamics) and `lidar-iosb` (lidar points from Jens Ziehn's runner example)
+- `input/`: two case studies, `vd-ioniq5` (vehicle dynamics) and `lidar-iosb` (lidar points from Jens Ziehn's runner example, data not included, see `input/README.md`)
 - `validation/`: regression test with a known answer (`python validation/run_scripted.py`)
 - `GLOSSARY.md`: terms, following the QSQ working group
 - `docs/agent-eval/`: agent tests with transcripts and artifacts, see [2026-11-30: Haiku, Sonnet, Opus, DeepSeek V4 Flash, GLM-5.3](docs/agent-eval/2026-11-30/README.md)

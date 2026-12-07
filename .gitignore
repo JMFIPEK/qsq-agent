@@ -10,3 +10,6 @@ reports/
 .hermes/
 # local working notes and decision log
 CLAUDE.md
+# lidar case study: data belongs to Fraunhofer IOSB (qsq-runner), not published here
+input/lidar-iosb/reference/
+input/lidar-iosb/simulation/
