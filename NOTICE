@@ -1,0 +1,3 @@
+Third-party data in input/vd-ioniq5 comes from the comma.ai commaCarSegments
+dataset (https://huggingface.co/datasets/commaai/commaCarSegments), published
+under the MIT License by comma.ai.
