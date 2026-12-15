@@ -71,7 +71,7 @@
     "report": {"format": "pdf", "sections": ["results", "gate_preparation"]}
   },
   "execution": {
-    "invocation": "python -m qsq_core.cli run --run <run_dir>",
+    "invocation": "python -m qsq_agent.cli run --run <run_dir>",
     "python_function": "skills/qsq-rmse/calculator.py:run_calculator",
     "deterministic": true,
     "requires_gate": "preparation"

@@ -19,13 +19,12 @@ import dirhash
 from jsonschema import Draft7Validator
 
 from .audit import log_event
+from .resources import SCHEMA_PATH, version
 from .runner_bridge import AGGREGATION, runner_tool, runner_values
 from .toolbox import load_contract
 
-ROOT = Path(__file__).resolve().parents[1]
-SCHEMA_PATH = ROOT / "schemas" / "qsq_schema.json"
 QSQ_VERSION = "1.0.0"
-TOOL = "qsq-agent 0.6.0"
+TOOL = f"qsq-agent {version()}"
 
 
 class QsqFileError(RuntimeError):

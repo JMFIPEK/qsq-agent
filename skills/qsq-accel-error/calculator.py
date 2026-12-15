@@ -16,9 +16,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from qsq_core.audit import log_event, sha256_file
-from qsq_core.gates import require
-from qsq_core.toolbox import load_contract
+from qsq_agent.audit import log_event, sha256_file
+from qsq_agent.gates import require
+from qsq_agent.toolbox import load_contract
 
 
 def check_preconditions(ref: pd.DataFrame, sim: pd.DataFrame, signal: str, pre: dict) -> str | None:
@@ -45,7 +45,7 @@ MEAN_DIGITS = 6     # rounding of the mean over cases (summary and QSQ runner va
 
 
 def quantify(ref: pd.DataFrame, sim: pd.DataFrame, signal: str, quantity: str, params: dict, contract: dict) -> tuple[float | None, str]:
-    """One value of one case pair, as the QSQ runner calls it (qsq_core/runner_bridge.py)."""
+    """One value of one case pair, as the QSQ runner calls it (qsq_agent/runner_bridge.py)."""
     status = check_preconditions(ref, sim, signal, contract["inputs"]["preconditions"])
     if status is not None:
         return None, status

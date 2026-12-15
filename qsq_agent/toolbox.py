@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from . import units
+from .resources import resolve
 from .audit import audited, log_event, sha256_dir, sha256_file
 
 ROLES = ("REFERENCE", "SIMULATION")
@@ -32,7 +33,7 @@ RATE_TOLERANCE = 0.01            # relative rate difference that counts as resam
 
 
 def load_contract(path: str | Path) -> dict:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    return json.loads(resolve(path).read_text(encoding="utf-8"))
 
 
 def contract_parameters(contract: dict) -> dict:

@@ -27,11 +27,11 @@ Every step (tool, agent or user, with time) is logged in `audit.jsonl`, every da
 `operations.json`. All QSQ files are validated against the !48 schema.
 
 The agent (LLM) only leads the user and calls the tools. Preparation is deterministic Python in
-`qsq_core/`. The result of every QSQ file is computed by Jens Ziehn's QSQ runner
+`qsq_agent/`. The result of every QSQ file is computed by Jens Ziehn's QSQ runner
 ([`qsqrunner`](https://pypi.org/project/qsqrunner/)): the agent writes the QSQ file without
 result at gate 1, the runner computes it (`prepare` mode) with the metric implementations in
 `skills/<metric>/calculator.py`, which are registered with the runner through its
-`IMetricImplementation` interface (`qsq_core/runner_bridge.py`), and then verifies the finished
+`IMetricImplementation` interface (`qsq_agent/runner_bridge.py`), and then verifies the finished
 file (data hashes, result, acceptance). The per-case details for gate 2 and the PDF come from
 the same implementations and must agree with the runner. Per-file values are combined with
 `aggregation: mean`.
@@ -39,18 +39,27 @@ the same implementations and must agree with the runner. Per-file values are com
 ## Setup
 
 ```
-python setup_agent.py      # installs requirements.txt, links the skills for the agent harness
+pip install qsq-agent      # also installs the QSQ runner (qsqrunner) and the other dependencies
+cd my_project
+qsq-agent setup            # links the skills into .claude/, .agents/, .opencode/, .hermes/ of this folder
 ```
 
-Then start the agent harness in this folder and invoke the skill `qsq`.
+Then start the agent harness in the project folder and invoke the skill `qsq`. Runs and reports
+are written to `runs/` and `reports/` there. For development, clone the repository and use
+`pip install -e .` followed by `qsq-agent setup` in the clone.
+
+Since the metric implementations are registered as entry point `qsqrunner.implementations`, a
+QSQ runner that loads entry points can check QSQ files written by the agent without the agent
+([qsq-runner#3](https://github.com/jrziehn/qsq-runner/issues/3)).
 
 ## Layout
 
 - `skills/`: main skill `qsq`, one skill per metric (`qsq-accel-error`, `qsq-iso18571`, `qsq-rmse`), `qsq-report`
-- `qsq_core/`: shared tools (inspect, plan, check, prepare, gates, QSQ file, report)
+- `qsq_agent/`: the Python package (inspect, plan, check, prepare, gates, QSQ file, report, runner bridge, `qsq-agent` command)
 - `schemas/qsq_schema.json`: copy of the QSQ schema (ASAM MR !48); every QSQ file is validated against it
 - `input/`: two case studies, `vd-ioniq5` (vehicle dynamics) and `lidar-iosb` (lidar points from Jens Ziehn's runner example, data not included, see `input/README.md`)
-- `validation/`: regression test with a known answer (`python validation/run_scripted.py`)
+- `validation/`: regression test with a known answer (`python validation/run_scripted.py`, in a clone)
+- `.github/workflows/publish.yml`: publishes to PyPI on a GitHub release (TestPyPI when run by hand)
 - `GLOSSARY.md`: terms, following the QSQ working group
 - `docs/agent-eval/`: agent tests with transcripts and artifacts, see [2026-11-30: Haiku, Sonnet, Opus, DeepSeek V4 Flash, GLM-5.3](docs/agent-eval/2026-11-30/README.md)
 

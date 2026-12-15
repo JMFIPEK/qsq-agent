@@ -12,8 +12,7 @@ import re
 from pathlib import Path
 from typing import Callable
 
-ROOT = Path(__file__).resolve().parents[1]
-METRICS_DIR = ROOT / "skills"
+from .resources import BASE as ROOT, SKILLS_DIR as METRICS_DIR, resolve
 
 
 def _skill_name(skill: Path) -> str | None:
@@ -46,7 +45,7 @@ def contract_path(metric: str) -> str:
 
 def load_calculator(contract: dict) -> Callable:
     file, func = contract["execution"]["python_function"].split(":")
-    path = ROOT / file
+    path = resolve(file)
     spec = importlib.util.spec_from_file_location(f"qsq_metric_{path.parent.name}", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)

@@ -1,6 +1,6 @@
 """Regression check without an agent: replays the validation case with scripted answers.
 
-Use it after changes to qsq_core or a calculator. Rebuilds input/vd-ioniq5/simulation from input/vd-ioniq5/reference, shows the overview, runs the qsq-accel-error metric skill
+Use it after changes to qsq_agent or a calculator. Rebuilds input/vd-ioniq5/simulation from input/vd-ioniq5/reference, shows the overview, runs the qsq-accel-error metric skill
 workflow with the answers a user would give, approves both gates as 'demo approver', re-runs the
 calculator to show the result hash is identical, writes the QSQ report (skill qsq-report) to
 reports/scripted_validation, and finally checks the run against the ground truth in
@@ -23,7 +23,7 @@ ANSWERS = {"map_accel_long_mps2_REFERENCE": "a_real", "map_accel_long_mps2_SIMUL
 
 def cli(*args, check=True):
     print(f"\n$ qsq {' '.join(args)}", flush=True)
-    r = subprocess.run([PY, "-m", "qsq_core.cli", *args], text=True)
+    r = subprocess.run([PY, "-m", "qsq_agent.cli", *args], text=True)
     if check and r.returncode not in (0, 2):
         sys.exit(r.returncode)
     return r.returncode

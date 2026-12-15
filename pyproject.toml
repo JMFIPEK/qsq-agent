@@ -1,0 +1,66 @@
+[project]
+name = "qsq-agent"
+version = "0.6.0"
+description = "Agentic AI workflow for ASAM QSQ: prepares reference and simulation output, writes the QSQ file and lets the QSQ runner compute it"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+authors = [
+  { name = "Jonas Freyer", email = "jonas.freyer@kit.edu" },
+]
+keywords = ["ASAM", "QSQ", "simulation", "validation", "credibility", "agent"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+]
+dependencies = [
+  "qsqrunner>=0.1.4",
+  "objective-rating-metrics==1.3",
+  "numpy",
+  "scipy",
+  "pandas",
+  "matplotlib",
+  "reportlab",
+  "jsonschema",
+  "dirhash",
+]
+
+[project.scripts]
+qsq-agent = "qsq_agent.cli:main"
+
+# Lets a QSQ runner find the agent's metric implementations without the agent
+# (see https://github.com/jrziehn/qsq-runner/issues/3).
+[project.entry-points."qsqrunner.implementations"]
+qsq-agent = "qsq_agent.runner_bridge:AgentMetricImplementation"
+
+[project.urls]
+Repository = "https://github.com/JMFIPEK/qsq-agent"
+Issues = "https://github.com/JMFIPEK/qsq-agent/issues"
+"QSQ runner" = "https://github.com/jrziehn/qsq-runner"
+
+[build-system]
+requires = ["hatchling >= 1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["qsq_agent"]
+exclude = ["**/__pycache__"]
+
+# skills/ and schemas/ are top-level folders in the repository and package data in the wheel
+[tool.hatch.build.targets.wheel.force-include]
+"skills" = "qsq_agent/skills"
+"schemas" = "qsq_agent/schemas"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/qsq_agent",
+  "/skills",
+  "/schemas",
+  "/README.md",
+  "/LICENSE",
+  "/NOTICE",
+]
+exclude = ["**/__pycache__"]

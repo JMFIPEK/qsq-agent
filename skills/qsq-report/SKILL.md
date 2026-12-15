@@ -7,17 +7,17 @@ description: Final skill of an ASAM QSQ comparison. Collects the metric runs who
 
 Writes **one** report over all metric runs the user includes. It computes nothing and changes no
 run; it only collects what the calculators wrote and the user approved.
-Run every command from the repository root.
+Run every command from the project folder.
 
 ## Steps
 
-1. `python -m qsq_core.cli runs` lists every run folder with its metric, input folders, number
+1. `python -m qsq_agent.cli runs` lists every run folder with its metric, input folders, number
    of cases and whether its results are approved (gate 2 of the metric skill).
 2. Propose to the user which runs to include: by default the latest run with approved results of
    each metric on the same input folders. Mention runs that are calculated but not approved, and
    runs on other input data. Ask the user to confirm or change the selection. Do not include a
    run whose results are not approved; tell the user to finish its metric skill first.
-3. `python -m qsq_core.cli report --runs <run> [<run> ...] --out reports/<date>_qsq_report`
+3. `python -m qsq_agent.cli report --runs <run> [<run> ...] --out reports/<date>_qsq_report`
    (refuses if a run's approval does not match its current results). Pass on any warning it
    prints, e.g. runs on different reference files or the same metric twice.
 4. Hand over `reports/<name>/<name>.qsq.json` (the QSQ file, one comparison per run, validated

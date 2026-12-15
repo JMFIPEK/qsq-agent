@@ -15,9 +15,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from qsq_core.audit import log_event, sha256_file
-from qsq_core.gates import require
-from qsq_core.toolbox import load_contract
+from qsq_agent.audit import log_event, sha256_file
+from qsq_agent.gates import require
+from qsq_agent.toolbox import load_contract
 
 
 def _status(ref: pd.DataFrame, sim: pd.DataFrame, key: str, names: list[str]) -> str | None:
@@ -42,7 +42,7 @@ def rmse_values(ref: pd.DataFrame, sim: pd.DataFrame, names: list[str]) -> dict:
 
 
 def quantify(ref: pd.DataFrame, sim: pd.DataFrame, signal: str, quantity: str, params: dict, contract: dict) -> tuple[float | None, str]:
-    """One value of one case pair, as the QSQ runner calls it (qsq_core/runner_bridge.py).
+    """One value of one case pair, as the QSQ runner calls it (qsq_agent/runner_bridge.py).
     params["columnNames"] are the rated coordinates, params["keyColumn"] the pairing key."""
     names = params["columnNames"]
     status = _status(ref, sim, params["keyColumn"], names)

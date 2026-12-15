@@ -1,17 +1,18 @@
-"""Command line for the QSQ agent MVP. Each subcommand is one tool the agent (or a human) can call.
+"""Command line of the QSQ agent (`qsq-agent ...` or `python -m qsq_agent.cli ...`). Each subcommand is one
+tool the agent (or a human) can call. `qsq-agent setup` links the skills into a project folder.
 
-    python -m qsq_core.cli overview --reference input/vd-ioniq5/reference --simulation input/vd-ioniq5/simulation
-    python -m qsq_core.cli metrics
-    python -m qsq_core.cli inspect  --run runs/demo --metric qsq-accel-error --reference input/vd-ioniq5/reference --simulation input/vd-ioniq5/simulation
-    python -m qsq_core.cli plan     --run runs/demo
-    python -m qsq_core.cli check    --run runs/demo
-    python -m qsq_core.cli answer   --run runs/demo --id map_accel_long_mps2_SIMULATION --value ax_g
-    python -m qsq_core.cli prepare  --run runs/demo
-    python -m qsq_core.cli gate     --run runs/demo --gate preparation
-    python -m qsq_core.cli run      --run runs/demo
-    python -m qsq_core.cli gate     --run runs/demo --gate report
-    python -m qsq_core.cli runs                                  # runs and whether their results are approved
-    python -m qsq_core.cli report   --runs runs/demo runs/other --out reports/my_report
+    qsq-agent overview --reference input/vd-ioniq5/reference --simulation input/vd-ioniq5/simulation
+    qsq-agent metrics
+    qsq-agent inspect  --run runs/demo --metric qsq-accel-error --reference input/vd-ioniq5/reference --simulation input/vd-ioniq5/simulation
+    qsq-agent plan     --run runs/demo
+    qsq-agent check    --run runs/demo
+    qsq-agent answer   --run runs/demo --id map_accel_long_mps2_SIMULATION --value ax_g
+    qsq-agent prepare  --run runs/demo
+    qsq-agent gate     --run runs/demo --gate preparation
+    qsq-agent run      --run runs/demo
+    qsq-agent gate     --run runs/demo --gate report
+    qsq-agent runs                                  # runs and whether their results are approved
+    qsq-agent report   --runs runs/demo runs/other --out reports/my_report
 
 --by / --approver default to $QSQ_USER, else the OS login name (Windows, macOS, Linux).
 """
@@ -26,7 +27,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import gates, metrics, present, qsqfile, report, runner_bridge, toolbox
+from . import gates, metrics, present, qsqfile, report, resources, runner_bridge, setup_skills, toolbox
 
 
 def _who() -> str:
@@ -70,8 +71,12 @@ def overview(reference: str, simulation: str) -> int:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="qsq")
+    ap = argparse.ArgumentParser(prog="qsq-agent")
+    ap.add_argument("--version", action="version", version=f"qsq-agent {resources.version()}")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    sp = sub.add_parser("setup", help="make the QSQ skills visible to agent harnesses in a project folder")
+    sp.add_argument("--project", default=".", help="project folder (default: current folder)")
+    sp.add_argument("--copy", action="store_true", help="copy the skills instead of linking them")
     sub.add_parser("metrics", help="list the available metrics (one folder per metric)")
     _add_sources(sub.add_parser("overview", help="read-only overview of the input data and applicable metrics"))
     sp = sub.add_parser("runs", help="list the runs and whether their results are approved for a report")
@@ -102,6 +107,8 @@ def main(argv=None) -> int:
             sp.add_argument("--reject", action="store_true")
             sp.add_argument("--note", default="")
     a = ap.parse_args(argv)
+    if a.cmd == "setup":
+        return setup_skills.setup(a.project, a.copy)
     if a.cmd == "metrics":
         for m in metrics.list_metrics():
             print(f"{m['metric']:12} {m['name']}  v{m['version']}  {m['dataType']}  signals={m['signals']}  skill={m['skill']}")

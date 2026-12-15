@@ -27,7 +27,7 @@ INK, MUTED = "#1f2328", "#4b535c"
 LANES = [
     ("User", 10.45, 11.85),
     ("Agent\n(LLM, follows\nthe skill)", 8.55, 10.25),
-    ("Tools\nqsq_core CLI", 6.45, 8.35),
+    ("Tools\nqsq_agent CLI", 6.45, 8.35),
     ("Files\nruns/<run>/,\nreports/<name>/", 4.25, 6.25),
 ]
 X0, X1 = 2.5, 23.7

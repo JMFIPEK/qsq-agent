@@ -19,9 +19,9 @@ import pandas as pd
 from objective_rating_metrics import rating as iso_module
 from objective_rating_metrics.rating import ISO18571
 
-from qsq_core.audit import log_event, sha256_file
-from qsq_core.gates import require
-from qsq_core.toolbox import load_contract
+from qsq_agent.audit import log_event, sha256_file
+from qsq_agent.gates import require
+from qsq_agent.toolbox import load_contract
 
 ISO_KWARGS = ("k_z", "k_p", "k_m", "eps_m", "e_s", "init_min", "a_0", "b_0", "w_z", "w_p", "w_m", "w_s")
 
@@ -60,7 +60,7 @@ MEAN_DIGITS = 4     # rounding of the mean over cases (summary and QSQ runner va
 
 
 def quantify(ref: pd.DataFrame, sim: pd.DataFrame, signal: str, quantity: str, params: dict, contract: dict) -> tuple[float | None, str]:
-    """One value of one case pair, as the QSQ runner calls it (qsq_core/runner_bridge.py)."""
+    """One value of one case pair, as the QSQ runner calls it (qsq_agent/runner_bridge.py)."""
     if sha256_file(iso_module.__file__) != contract["implementation"]["module_sha256"]:
         raise RuntimeError("ISO 18571 implementation differs from the one named in the contract")
     status = check_preconditions(ref, sim, signal, contract["inputs"]["preconditions"])

@@ -14,9 +14,10 @@ end, the skill **`qsq-report`** writes one report over all approved metric runs.
 
 ## Overview (what this skill does)
 
-1. Run, from the repository root, for the case study the user names (`input/<case>/`):
-   `python -m qsq_core.cli overview --reference input/<case>/reference --simulation input/<case>/simulation`. If an import fails, run `python setup_agent.py`
-   once (installs `requirements.txt`) and try again.
+1. Run, from the project folder, for the data the user names (for example `input/<case>/`):
+   `python -m qsq_agent.cli overview --reference input/<case>/reference --simulation input/<case>/simulation`. If the
+   import fails, tell the user to install the package (`pip install qsq-agent`, or `pip install -e .` in a clone of
+   the repository) and to run `qsq-agent setup` in the project folder.
 2. Summarize for the user in a few lines:
    - the files per role (reference, simulation), their time axis or key, rate, duration and columns
    - which cases are paired and which are not
@@ -27,17 +28,22 @@ Do not read `validation/` and do not run its scripts (it holds the ground truth 
 case). After the report is written you may tell the user they can check the run with
 `python validation/check_run.py runs/<run>`.
 
-## Repository layout
+## Layout
 
-- `input/<case>/reference/`, `input/<case>/simulation/`: one CSV per case and role, paired by file name
+Package files (inside the installed package, or the repository folders in a clone):
+
 - `schemas/qsq_schema.json`: copy of the QSQ schema (ASAM MR !48)
 - `skills/qsq/`: this skill
 - `skills/<metric skill>/`: one folder per metric: `SKILL.md` (metric skill), `contract.json`
   (inputs, preconditions, parameters, outputs, and the `presentation` of what the user sees),
   `calculator.py` (metric implementation)
-- `qsq_core/`: shared tools used by every metric skill: toolbox (inspect, plan, check, prepare),
+- `qsq_agent/`: shared tools used by every metric skill: toolbox (inspect, plan, check, prepare),
   approval gates, views, audit log, report, CLI
 - `skills/qsq-report/`: final skill, one QSQ report over all approved metric runs
+
+In the project folder:
+
+- `input/<case>/reference/`, `input/<case>/simulation/` (or any other folders the user names): one CSV per case and role, paired by file name
 - `runs/<run>/`: everything of one metric run: plan, quality findings, prepared data, operations,
   QSQ file `<run>.qsq.json`, approvals, results, views, `audit.jsonl`
 - `reports/<name>/`: one QSQ file over all runs (`<name>.qsq.json`), `qsq_report.pdf`, `audit.jsonl`
@@ -50,7 +56,7 @@ case). After the report is written you may tell the user they can check the run 
 
 ## Workflow of every metric skill
 
-All tools are subcommands of `python -m qsq_core.cli`, run from the repository root. Every
+All tools are subcommands of `python -m qsq_agent.cli`, run from the project folder. Every
 call is logged to `runs/<run>/audit.jsonl`. Use a new run folder per comparison, e.g.
 `runs/<date>_<metric>`.
 
