@@ -18,7 +18,7 @@
                 },
                 "hash": {
                     "type": "string",
-                    "description": "Hash of the data referenced by 'path', computed with the algorithm given in 'hashAlgorithm'. The hash makes the reference verifiable and reproducible.",
+                    "description": "Hash of the data referenced by 'path', computed with the algorithm given in 'hashAlgorithm'. A file is hashed over its binary data. A folder is hashed according to the Dirhash Standard 0.1.0 (https://github.com/andhus/dirhash) with its default options, that is, all files included, entry properties 'name' and 'data', empty folders excluded, and symbolic links followed. The hash makes the reference verifiable and reproducible.",
                     "pattern": "^[0-9a-fA-F]+$"
                 },
                 "hashAlgorithm": {
@@ -156,48 +156,93 @@
                                     "type": "object",
                                     "description": "Parameters of the metric implementation, for example, the column names of a CSV file. Parameter names starting with '$' refer to standardized parameters of the metric, for example, '$p' for the order of a p-norm. All other parameter names are specific to the implementation."
                                 },
+                                "aggregation": {
+                                    "type": "string",
+                                    "description": "Combination of the data if 'path' of the reference output or the simulation output references several files. 'pooled' means that the samples of all files are combined into one data set before the metric is calculated. For all other values, the metric is calculated for each pair of corresponding reference and simulation files, and the per-file values are combined: 'mean' as the arithmetic mean, 'root_mean_square' as the square root of the mean of the squared values, 'max' as the maximum, and 'min' as the minimum. Named values are combined separately for each name.",
+                                    "enum": [
+                                        "pooled",
+                                        "mean",
+                                        "root_mean_square",
+                                        "max",
+                                        "min"
+                                    ],
+                                    "default": "pooled"
+                                },
                                 "acceptance": {
-                                    "type": "object",
-                                    "description": "Acceptance criterion for the metric. The comparison with this metric is accepted if 'reportedQuantification', or its absolute value if 'absolute' is true, fulfills 'operator' with respect to 'threshold'.",
-                                    "properties": {
-                                        "threshold": {
-                                            "type": "number",
-                                            "description": "Threshold that 'reportedQuantification' is compared to, in the unit of the metric."
+                                    "type": "array",
+                                    "description": "Acceptance criteria for the metric. The comparison with this metric is accepted if all criteria are fulfilled.",
+                                    "items": {
+                                        "type": "object",
+                                        "description": "Acceptance criterion. It is fulfilled if the value of the metric selected by 'quantity', or its absolute value if 'absolute' is true, fulfills 'operator' with respect to 'threshold'.",
+                                        "properties": {
+                                            "quantity": {
+                                                "type": "string",
+                                                "description": "Name of the value in 'reportedQuantification' that the criterion refers to, for example, 'modelBias'. Required if 'reportedQuantification' contains named values. Omitted if 'reportedQuantification' is a single number."
+                                            },
+                                            "threshold": {
+                                                "type": "number",
+                                                "description": "Threshold that the selected value is compared to, in the unit of the metric."
+                                            },
+                                            "operator": {
+                                                "type": "string",
+                                                "description": "Relation that the selected value needs to fulfill with respect to 'threshold'. For example, 'less_equal' means that the value needs to be less than or equal to 'threshold'.",
+                                                "enum": [
+                                                    "less",
+                                                    "less_equal",
+                                                    "equal",
+                                                    "not_equal",
+                                                    "greater",
+                                                    "greater_equal"
+                                                ]
+                                            },
+                                            "absolute": {
+                                                "type": "boolean",
+                                                "description": "If true, the absolute value of the selected value is compared to 'threshold', for example, to define a maximum deviation regardless of its sign.",
+                                                "default": false
+                                            }
                                         },
-                                        "operator": {
-                                            "type": "string",
-                                            "description": "Relation that 'reportedQuantification' needs to fulfill with respect to 'threshold'. For example, 'less_equal' means that 'reportedQuantification' needs to be less than or equal to 'threshold'.",
-                                            "enum": [
-                                                "less",
-                                                "less_equal",
-                                                "equal",
-                                                "more",
-                                                "more_equal"
-                                            ]
-                                        },
-                                        "absolute": {
-                                            "type": "boolean",
-                                            "description": "If true, the absolute value of 'reportedQuantification' is compared to 'threshold', for example, to define a maximum deviation regardless of its sign.",
-                                            "default": false
-                                        }
+                                        "required": [
+                                            "threshold",
+                                            "operator"
+                                        ]
                                     },
-                                    "required": [
-                                        "threshold",
-                                        "operator"
-                                    ]
+                                    "minItems": 1
                                 },
                                 "result": {
                                     "type": "object",
                                     "description": "Result of the metric as produced by the metric implementation.",
                                     "properties": {
                                         "reportedQuantification": {
-                                            "type": "number",
-                                            "description": "Value of the metric. The unit is given by the metric definition."
+                                            "description": "Value of the metric. The unit is given by the metric definition. If the metric results in several values, for example, model bias and scattering error, the values are given as an object with named values, for example, {\"modelBias\": 0.03, \"cavm\": 0.12}. The names are given by the metric definition.",
+                                            "oneOf": [
+                                                {
+                                                    "type": "number"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "number"
+                                                    },
+                                                    "minProperties": 1
+                                                }
+                                            ]
                                         },
                                         "reportedUncertainty": {
-                                            "type": "number",
-                                            "description": "Uncertainty of 'reportedQuantification', in the same unit.",
-                                            "minimum": 0
+                                            "description": "Uncertainty of 'reportedQuantification', in the same unit and with the same shape, that is, a number or an object with the same names.",
+                                            "oneOf": [
+                                                {
+                                                    "type": "number",
+                                                    "minimum": 0
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "number",
+                                                        "minimum": 0
+                                                    },
+                                                    "minProperties": 1
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [

@@ -26,7 +26,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import gates, metrics, present, qsqfile, report, toolbox
+from . import gates, metrics, present, qsqfile, report, runner_bridge, toolbox
 
 
 def _who() -> str:
@@ -214,12 +214,33 @@ def main(argv=None) -> int:
         for s in res["summary"]:
             extra = f" ({s['class']})" if s.get("class") else ""
             print(f"{s['signal']:18} {s['quantity']:14} mean {s['mean']:.4g}{extra}  min {s['min']:.4g}  max {s['max']:.4g}  n={s['n']}")
-        print(f"result sha256 {res['result_sha256'][:16]}")
+        print(f"result sha256 {res['result_sha256'][:16]} (per-case details for gate 2 and the PDF)")
+        # The QSQ runner computes the result of the QSQ file; it must agree with the per-case details.
         try:
-            print(f"QSQ file {qsqfile.write_run_file(run, _who(), with_result=True)} (valid, with result)")
+            rr = runner_bridge.compute(run, qsqfile.qsq_path(run))
+        except runner_bridge.RunnerError as e:
+            print(e)
+            return 5
+        contract = toolbox.load_contract(plan["contract"])
+        for m, v in zip(contract["qsq"]["metrics"], rr["values"]):
+            row = next((s for s in res["summary"] if s["signal"] == m["signal"] and s["quantity"] == m["quantity"]), None)
+            if row is None or abs(row["mean"] - v["value"]) > 1e-9 * max(1.0, abs(row["mean"])):
+                print(f"QSQ runner and details disagree for {m['implementation']} {m['signal']}: "
+                      f"runner {v['value']}, details {row and row['mean']}")
+                return 5
+            print(f"QSQ runner: {m['ucn']} ({m['signal']}) = {v['value']:.6g}")
+        try:
+            qsq = qsqfile.write_run_file(run, _who(), with_result=True)
         except qsqfile.QsqFileError as e:
             print(e)
             return 4
+        print(f"QSQ file {qsq} (valid, result computed by {rr['tool']})")
+        ver = runner_bridge.verify(run, qsq)
+        print(f"QSQ runner check of the file: data hashes {'ok' if ver['dataVerified'] else 'NOT ok'}, "
+              f"results {'ok' if all(c['verified'] for c in ver['metrics']) else 'NOT ok'}"
+              + "".join(f", acceptance {c['implementation']}: {c['accepted']}" for c in ver["metrics"] if c["accepted"]))
+        if not ver["dataVerified"] or not all(c["verified"] for c in ver["metrics"]):
+            return 5
     elif a.cmd == "status":
         for f in ("inspection.json", "plan.json", "quality.json", "prepared/manifest.json", qsqfile.qsq_path(run).name,
                   "approvals.json", "results.json"):

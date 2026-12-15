@@ -6,3 +6,4 @@ matplotlib
 reportlab
 jsonschema
 dirhash
+qsqrunner==0.1.4

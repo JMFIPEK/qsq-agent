@@ -18,7 +18,7 @@ flowchart LR
     raw[("Reference output<br/>+ simulation output")] --> prep["<b>1 Prepare</b><br/>overview, plan, check<br/>mapping, offset, resampling"]
     prep <-.->|open questions| user(["User"])
     prep -->|QSQ file<br/>without result| g1{"Gate 1<br/>approve data"}
-    g1 --> run["<b>2 Compute</b><br/>deterministic<br/>metric implementation"]
+    g1 --> run["<b>2 Compute</b><br/>QSQ runner with<br/>deterministic<br/>metric implementations"]
     run -->|QSQ file<br/>with result| g2{"Gate 2<br/>approve results"}
     g2 --> rep["<b>3 Report</b><br/>QSQ file over<br/>all runs + PDF"]
 ```
@@ -26,12 +26,15 @@ flowchart LR
 Every step (tool, agent or user, with time) is logged in `audit.jsonl`, every data operation in
 `operations.json`. All QSQ files are validated against the !48 schema.
 
-The agent (LLM) only leads the user and calls the tools. Preparation and calculation are
-deterministic Python in `qsq_core/` and `skills/<metric>/calculator.py`. Jens Ziehn's QSQ runner
-is not called by the agent yet. Since its update of 2026-12-06 it reads the files written here
-(tested by hand, folder hashes match), but it still needs a reported result in the file and
-cannot compute a file without one. Target picture: the agent writes the QSQ file, the runner
-computes.
+The agent (LLM) only leads the user and calls the tools. Preparation is deterministic Python in
+`qsq_core/`. The result of every QSQ file is computed by Jens Ziehn's QSQ runner
+([`qsqrunner`](https://pypi.org/project/qsqrunner/)): the agent writes the QSQ file without
+result at gate 1, the runner computes it (`prepare` mode) with the metric implementations in
+`skills/<metric>/calculator.py`, which are registered with the runner through its
+`IMetricImplementation` interface (`qsq_core/runner_bridge.py`), and then verifies the finished
+file (data hashes, result, acceptance). The per-case details for gate 2 and the PDF come from
+the same implementations and must agree with the runner. Per-file values are combined with
+`aggregation: mean`.
 
 ## Setup
 

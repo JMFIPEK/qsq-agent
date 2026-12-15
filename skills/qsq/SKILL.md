@@ -82,8 +82,12 @@ such as "user".
    them), then ask its question. Only if the user answers with approve / yes / ok, run
    `gate --run <run> --gate preparation --yes`. Any other answer: go back
    to step 2 with the user's change.
-6. **Calculate**: `run --run <run>` (deterministic; refuses without gate 1). Writes the result
-   into the QSQ file and validates it again.
+6. **Calculate**: `run --run <run>` (deterministic; refuses without gate 1). The metric
+   implementation writes the per-case details (`results.json`, for gate 2 and the PDF). Then the
+   **QSQ runner** (Jens Ziehn, package `qsqrunner`) computes the result of the QSQ file from the
+   file written at gate 1, the result goes into the QSQ file, and the runner checks the finished
+   file (data hashes, result, acceptance). If the runner fails or disagrees with the details, the
+   command stops: tell the user and do not continue to gate 2.
 7. **Results (gate 2)**: run `present --run <run> --view results` and show the user
    `runs/<run>/views/results.md` as it is. If the user approves, run
    `gate --run <run> --gate report --yes`. The metric skill ends here. Tell the user they can

@@ -41,6 +41,18 @@ def error_quantities(t: np.ndarray, r: np.ndarray, s: np.ndarray) -> dict:
             "reference_std": round(float(np.std(r)), 6), "samples": int(len(e))}
 
 
+MEAN_DIGITS = 6     # rounding of the mean over cases (summary and QSQ runner value)
+
+
+def quantify(ref: pd.DataFrame, sim: pd.DataFrame, signal: str, quantity: str, params: dict, contract: dict) -> tuple[float | None, str]:
+    """One value of one case pair, as the QSQ runner calls it (qsq_core/runner_bridge.py)."""
+    status = check_preconditions(ref, sim, signal, contract["inputs"]["preconditions"])
+    if status is not None:
+        return None, status
+    q = error_quantities(ref["t_s"].to_numpy(float), ref[signal].to_numpy(float), sim[signal].to_numpy(float))
+    return q[quantity], "OK"
+
+
 def run_calculator(run_dir: str | Path) -> dict:
     run_dir = Path(run_dir)
     gate = require(run_dir, "preparation")              # refuses to run on unapproved data
@@ -71,7 +83,7 @@ def run_calculator(run_dir: str | Path) -> dict:
             v = [r[q["id"]] for r in ok]
             if v:
                 summary.append({"signal": sig["name"], "quantity": q["id"], "unit": q["unit"],
-                                "mean": round(float(np.mean(v)), 6), "min": min(v), "max": max(v), "n": len(v)})
+                                "mean": round(float(np.mean(v)), MEAN_DIGITS), "min": min(v), "max": max(v), "n": len(v)})
 
     result_core = {"rows": rows, "summary": summary}
     results = {

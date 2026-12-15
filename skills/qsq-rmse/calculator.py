@@ -30,6 +30,27 @@ def _status(ref: pd.DataFrame, sim: pd.DataFrame, key: str, names: list[str]) ->
     return None
 
 
+MEAN_DIGITS = 9     # rounding of the mean over cases (summary and QSQ runner value)
+
+
+def rmse_values(ref: pd.DataFrame, sim: pd.DataFrame, names: list[str]) -> dict:
+    """RMSE per coordinate and over all coordinates together ("all") of rows already paired by the key."""
+    sq = {n: (sim[n].to_numpy(float) - ref[n].to_numpy(float)) ** 2 for n in names}
+    out = {n: round(float(np.sqrt(np.mean(sq[n]))), 9) for n in names}
+    out["all"] = round(float(np.sqrt(np.mean(np.concatenate(list(sq.values()))))), 9)
+    return out
+
+
+def quantify(ref: pd.DataFrame, sim: pd.DataFrame, signal: str, quantity: str, params: dict, contract: dict) -> tuple[float | None, str]:
+    """One value of one case pair, as the QSQ runner calls it (qsq_core/runner_bridge.py).
+    params["columnNames"] are the rated coordinates, params["keyColumn"] the pairing key."""
+    names = params["columnNames"]
+    status = _status(ref, sim, params["keyColumn"], names)
+    if status is not None:
+        return None, status
+    return rmse_values(ref, sim, names)["all" if signal == "all" else signal], "OK"
+
+
 def run_calculator(run_dir: str | Path) -> dict:
     run_dir = Path(run_dir)
     gate = require(run_dir, "preparation")
@@ -44,12 +65,11 @@ def run_calculator(run_dir: str | Path) -> dict:
         ref = pd.read_csv(prep / "reference" / f"{c['case']}.csv")
         sim = pd.read_csv(prep / "simulation" / f"{c['case']}.csv")
         status = _status(ref, sim, key, names)
-        sq = {n: (sim[n].to_numpy(float) - ref[n].to_numpy(float)) ** 2 for n in names} if status is None else {}
+        values = rmse_values(ref, sim, names) if status is None else {}
         for n in [*names, "all"]:
             row = {"case": c["case"], "signal": n, "status": status or "OK", "points": int(len(ref))}
             if status is None:
-                mse = float(np.mean(np.concatenate(list(sq.values())))) if n == "all" else float(np.mean(sq[n]))
-                row["rmse"] = round(float(np.sqrt(mse)), 9)
+                row["rmse"] = values[n]
             rows.append(row)
         log_event(run_dir, "tool", "rmse_compute", case=c["case"], result=rows[-1])
 
@@ -57,7 +77,7 @@ def run_calculator(run_dir: str | Path) -> dict:
     for n in [*names, "all"]:
         v = [r["rmse"] for r in rows if r["signal"] == n and r["status"] == "OK"]
         if v:
-            summary.append({"signal": n, "quantity": "rmse", "unit": "m", "mean": round(float(np.mean(v)), 9),
+            summary.append({"signal": n, "quantity": "rmse", "unit": "m", "mean": round(float(np.mean(v)), MEAN_DIGITS),
                             "min": min(v), "max": max(v), "n": len(v)})
 
     result_core = {"rows": rows, "summary": summary}

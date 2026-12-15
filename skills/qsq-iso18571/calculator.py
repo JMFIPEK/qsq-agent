@@ -56,6 +56,20 @@ def rate_pair(t: np.ndarray, r: np.ndarray, s: np.ndarray, params: dict) -> dict
             "phase_shift_s": round(iso._n_eps * params["grid_step_s"], 4)}
 
 
+MEAN_DIGITS = 4     # rounding of the mean over cases (summary and QSQ runner value)
+
+
+def quantify(ref: pd.DataFrame, sim: pd.DataFrame, signal: str, quantity: str, params: dict, contract: dict) -> tuple[float | None, str]:
+    """One value of one case pair, as the QSQ runner calls it (qsq_core/runner_bridge.py)."""
+    if sha256_file(iso_module.__file__) != contract["implementation"]["module_sha256"]:
+        raise RuntimeError("ISO 18571 implementation differs from the one named in the contract")
+    status = check_preconditions(ref, sim, signal, contract["inputs"]["preconditions"])
+    if status is not None:
+        return None, status
+    q = rate_pair(ref["t_s"].to_numpy(float), ref[signal].to_numpy(float), sim[signal].to_numpy(float), params)
+    return q[quantity], "OK"
+
+
 def run_calculator(run_dir: str | Path) -> dict:
     run_dir = Path(run_dir)
     gate = require(run_dir, "preparation")              # refuses to run on unapproved data
@@ -90,7 +104,7 @@ def run_calculator(run_dir: str | Path) -> dict:
         rs = [r["R"] for r in rows if r["signal"] == sig["name"] and r["status"] == "OK"]
         if rs:
             m = float(np.mean(rs))
-            aggregate[sig["name"]] = {"mean": round(m, 4), "min": min(rs), "max": max(rs), "std": round(float(np.std(rs)), 4),
+            aggregate[sig["name"]] = {"mean": round(m, MEAN_DIGITS), "min": min(rs), "max": max(rs), "std": round(float(np.std(rs)), 4),
                                       "n": len(rs), "class": rating_class(m, classes), "primary": sig["primary"]}
 
     summary = [{"signal": s, "quantity": "R", "mean": a["mean"], "min": a["min"], "max": a["max"], "n": a["n"],

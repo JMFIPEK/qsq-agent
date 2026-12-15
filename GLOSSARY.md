@@ -41,7 +41,7 @@ The processing step named in the QSQ file that the QSQ runner applies before the
 _Avoid_: preparation, data cleaning
 
 **QSQ runner**:
-Software that reads a QSQ file and computes the metrics deterministically.
+Software that reads a QSQ file and computes the metrics deterministically. Here: Jens Ziehn's `qsqrunner` (PyPI); the agent registers its metric implementations with it and lets it compute and verify every QSQ file.
 _Avoid_: calculator
 
 **Case study**:

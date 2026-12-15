@@ -26,6 +26,7 @@ from reportlab.platypus import (CondPageBreak, Image, KeepTogether, ListFlowable
 from .audit import log_event
 from .gates import GateError, require
 from .qsqfile import write_report_file
+from . import runner_bridge
 from .present import build_view
 from .toolbox import load_contract
 
@@ -127,6 +128,9 @@ def build_report(run_dirs: list[str | Path], out_dir: str | Path, author: str, n
         warnings.append("the same metric appears in more than one run")
 
     qsq = write_report_file(run_dirs, out_dir, name or f"QSQ report {out_dir.name}", author)   # validated
+    ver = runner_bridge.verify(out_dir, qsq)                     # the QSQ runner checks the shipped file
+    if not ver["dataVerified"] or not all(c["verified"] for c in ver["metrics"]):
+        warnings.append("the QSQ runner could not verify the QSQ file (see runner.json in the report folder)")
     report = {"generated": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "warnings": warnings, "qsq_file": qsq.as_posix(),
               "comparisons": [{k: v for k, v in c.items() if not k.startswith("_")} for c, _ in built]}
     pdf = write_pdf(out_dir, report, built)

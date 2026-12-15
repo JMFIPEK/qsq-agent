@@ -19,12 +19,13 @@ import dirhash
 from jsonschema import Draft7Validator
 
 from .audit import log_event
+from .runner_bridge import AGGREGATION, runner_tool, runner_values
 from .toolbox import load_contract
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "schemas" / "qsq_schema.json"
 QSQ_VERSION = "1.0.0"
-TOOL = "qsq-agent 0.5.0"
+TOOL = "qsq-agent 0.6.0"
 
 
 class QsqFileError(RuntimeError):
@@ -59,19 +60,23 @@ def _data_source(folder: Path, base: Path) -> dict:
 
 
 def _metric_entries(run_dir: Path, plan: dict, contract: dict, with_result: bool) -> list[dict]:
-    summary = _json(run_dir / "results.json")["summary"] if with_result else []
+    """Metric entries of the QSQ file. The result values come from the QSQ runner (runner.json),
+    never from the agent's own calculation."""
+    values = runner_values(run_dir) if with_result else []
     rated = [s["name"] for s in contract["inputs"]["signals"] if s.get("role", "metric") == "metric"]
     out = []
-    for m in contract["qsq"]["metrics"]:
+    for i, m in enumerate(contract["qsq"]["metrics"]):
         params = {"columnNames": rated if m["signal"] == "all" else [m["signal"]], **plan["parameters"]}
         if plan.get("key"):
             params["keyColumn"] = plan["key"]["name"]
-        e = {"ucn": m["ucn"], "implementation": m["implementation"], "params": params}
+        e = {"ucn": m["ucn"], "implementation": m["implementation"], "params": params, "aggregation": AGGREGATION}
         if (acc := plan.get("acceptance", {}).get(m["ucn"])):
-            e["acceptance"] = acc
-        row = next((s for s in summary if s["signal"] == m["signal"] and s["quantity"] == m["quantity"]), None)
-        if row is not None:
-            e["result"] = {"reportedQuantification": row["mean"]}
+            e["acceptance"] = acc if isinstance(acc, list) else [acc]
+        if with_result:
+            v = values[i]
+            if v["implementation"] != m["implementation"] or v["columnNames"] != params["columnNames"]:
+                raise QsqFileError(f"{run_dir}: runner.json does not match the metric entries of the contract; run 'run' again")
+            e["result"] = {"reportedQuantification": v["value"]}
         out.append(e)
     return out
 
@@ -92,9 +97,10 @@ def _comparison(run_dir: Path, base: Path, with_result: bool) -> tuple[dict, dic
     return comp, custom
 
 
-def _document(name: str, author: str, comps: list[tuple[dict, dict]]) -> dict:
+def _document(name: str, author: str, comps: list[tuple[dict, dict]], with_result: bool) -> dict:
+    tool = f"{TOOL}, results computed by {runner_tool()}" if with_result else TOOL
     return {"metadata": {"name": name, "qsqVersion": QSQ_VERSION, "authors": [author],
-                         "creationDate": time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()), "creationTool": TOOL},
+                         "creationDate": time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()), "creationTool": tool},
             "comparisons": [c for c, _ in comps],
             "customProperties": {"qsqAgent": {"comparisons": [x for _, x in comps]}}}
 
@@ -118,10 +124,10 @@ def write_run_file(run_dir: str | Path, author: str, with_result: bool) -> Path:
     run_dir = Path(run_dir)
     plan = _json(run_dir / "plan.json")
     name = plan.get("qsq_name") or f"{load_contract(plan['contract'])['name']}: {Path(plan['sources']['REFERENCE']).parent.name}"
-    return _write(_document(name, author, [_comparison(run_dir, run_dir, with_result)]), qsq_path(run_dir), run_dir)
+    return _write(_document(name, author, [_comparison(run_dir, run_dir, with_result)], with_result), qsq_path(run_dir), run_dir)
 
 
 def write_report_file(run_dirs: list[Path], out_dir: Path, name: str, author: str) -> Path:
     """One QSQ file over several runs (skill qsq-report), paths relative to the report folder."""
     comps = [_comparison(Path(r), out_dir, with_result=True) for r in run_dirs]
-    return _write(_document(name, author, comps), out_dir / f"{out_dir.name}.qsq.json", out_dir)
+    return _write(_document(name, author, comps, True), out_dir / f"{out_dir.name}.qsq.json", out_dir)
