@@ -1,6 +1,6 @@
 [project]
 name = "qsq-agent"
-version = "0.6.0"
+version = "0.6.1"
 description = "Agentic AI workflow for ASAM QSQ: prepares reference and simulation output, writes the QSQ file and lets the QSQ runner compute it"
 readme = "README.md"
 requires-python = ">=3.10"
